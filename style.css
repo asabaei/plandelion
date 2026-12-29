@@ -544,6 +544,7 @@ body .tiny-bookshelf .tiny-book:hover,body .tiny-bookshelf .tiny-book:focus-visi
 .study-time b{font-size:28px;line-height:54px;color:var(--muted)}
 .study-presets{display:flex;gap:6px}
 .study-presets button{flex:1 1 0;min-width:0;min-height:42px;padding:8px 2px;font-size:13px;white-space:nowrap}
+.sound-note{font-size:13px;color:var(--muted);min-height:1.4em;margin:2px 0 0}
 .study-chime{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .study-chime button{font-size:13px;padding:7px 11px;flex-shrink:0}
 body .scope-switch.journal-tabs{display:inline-flex;gap:10px;padding:8px}

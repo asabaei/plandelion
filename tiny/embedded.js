@@ -154,6 +154,7 @@
    const same=["on","off"].includes(key)?".record-off":`[data-song="${key}"]`;       // it was redrawn, so put the keyboard focus back
    $("panelBody").querySelector(same)?.focus({preventScroll:true});
  });
+ for(const what of ["pointerdown","click","keydown"])addEventListener(what,()=>bridge.wakeSound(),true);      // clicks in the room count too
  canvas.addEventListener("click",e=>{if(["music","corner"].includes(spotAt(...toRoom(e))))bridge.wakeAudio()},true);
  // on phones only part of the room fits on the screen. this keeps the cards inside that part
  const where=()=>({x:you.x,moving:you.moving,panel:panelOpen()});

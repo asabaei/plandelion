@@ -37,6 +37,7 @@ const LittleRoomBridge={
  playSong:key=>playSong(key),
  toggleMusic(){if(musicOn){stopMusic();return true}return startMusic()},
  wakeAudio(){getAudio()},
+ wakeSound(){wakeSound()},
  playGuitar:()=>playGuitar(),
  stopGuitar(){stopGuitar()},
  ready(){startCamera();if(tinyPendingSpot)tinyRoomVisit(tinyPendingSpot);else drawTinyProfile()},

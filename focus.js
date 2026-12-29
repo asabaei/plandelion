@@ -127,8 +127,9 @@ function wakeStudy() {
   if (secondsLeft() === 0) finishPhase();
   else {
     studyTick = setInterval(checkStudy, 250);
-    // browsers only allow sound after a click, so it comes back on the first one
-    document.addEventListener("pointerdown", () => { if (study().running && !chimeOut && !soundOut) { startSound(); planChime(secondsLeft()); } }, { once: true });
+    // browsers only allow sound after a click, so wakeSound brings it back on the first one
+    soundAsleep = true;
+    if (s.sound !== "off") toast("Click anywhere to turn your sound back on.");
   }
 }
 
@@ -186,7 +187,7 @@ function studyPanel() {
   const bar = `<div class="progress study-bar"><i id="studyBar"></i></div>`;
   const box = (status, inside) => `<div class="timer" data-phase="${s.phase}"><span class="eyebrow" id="timerStatus" role="status">${status}</span>${inside}</div>`;
   const button = (name, label, main) => `<button type="button" ${main ? 'class="primary"' : ""} data-study="${name}">${label}</button>`;
-  const soundRow = `<div class="study-field"><span class="study-label">Sound</span><div class="study-sounds">${SOUNDS.map(([k, name]) => `<button type="button" class="option ${s.sound === k ? "active" : ""}" data-study="sound" data-value="${k}" aria-pressed="${s.sound === k}">${name}</button>`).join("")}</div><div class="study-chime"><label class="study-check"><input type="checkbox" id="studyChime" ${s.chime ? "checked" : ""}> Chime when time’s up</label><button type="button" data-study="hear-chime">▸ Hear it</button></div></div>`;
+  const soundRow = `<div class="study-field"><span class="study-label">Sound</span><div class="study-sounds">${SOUNDS.map(([k, name]) => `<button type="button" class="option ${s.sound === k ? "active" : ""}" data-study="sound" data-value="${k}" aria-pressed="${s.sound === k}">${name}</button>`).join("")}</div><p class="sound-note" id="soundNote" role="status">${soundNote()}</p><div class="study-chime"><label class="study-check"><input type="checkbox" id="studyChime" ${s.chime ? "checked" : ""}> Chime when time’s up</label><button type="button" data-study="hear-chime">▸ Hear it</button></div></div>`;
 
   if (s.phase === "focus") return box(s.running ? "Focus time" : "Paused", working + time + bar + `<div class="button-row">${s.running ? button("pause", "Pause", true) : button("resume", "Keep going", true)}${button("end", "End early")}</div>`) + soundRow + gardenHTML();
 
@@ -210,6 +211,21 @@ function drawStudyPanel() {
   const box = $("#studyPanel");
   if (box) { box.innerHTML = studyPanel(); drawGarden(); }
   syncStudy();
+  showSoundNote();
+}
+// says if the sound is really playing right now
+function soundNote() {
+  const s = study(), name = SOUNDS.find(x => x[0] === s.sound)[1];
+  if (s.sound === "off") return "";
+  if (soundAsleep || soundStuck > 1 && soundOut) return "Click anywhere to turn the sound back on.";
+  if (soundOut) return s.running ? "Now playing: " + name : "Here’s a quick preview.";
+  if (s.phase === "idle") return name + " starts with your timer.";
+  if (!s.running) return name + " is paused too.";
+  return musicOn ? "The record player is on instead." : "Pick " + name + " again to turn it back on.";
+}
+function showSoundNote() {
+  const note = $("#soundNote");
+  if (note && note.textContent !== soundNote()) note.textContent = soundNote();
 }
 // keeps the numbers, the browser tab and the little timer on other pages up to date
 function syncStudy() {
@@ -299,7 +315,10 @@ document.addEventListener("submit", e => {
 
 // ---------- sound, made in code ----------
 let audio = null, soundOut = null, chimeOut = null, tuneTimer = 0;
+let soundAsleep = false;                // true = you refreshed while the timer was going, and haven't clicked yet
+let soundStuck = 0, soundTime = 0;      // how many seconds in a row the sound hasn't moved
 function getAudio() {
+  if (audio && audio.state === "closed") audio = null;
   try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch { audio = null; }
   return audio;
 }
@@ -319,12 +338,49 @@ function startSound() {
     tuneTimer = setTimeout(play, 500);
   })();
 }
+// Browsers can pause or drop the sound on their own (after a refresh, sleep, or new headphones).
+// So once a second, make sure it's really moving, and fix it if it's not.
+function checkSound() {
+  if (!audio || !(musicOn || soundOut) || document.hidden) soundStuck = 0;
+  else if (audio.state === "running" && audio.currentTime !== soundTime) soundStuck = 0;
+  else {
+    soundStuck++;
+    if (soundStuck === 1) getAudio();                 // first just ask it to keep going
+    if (soundStuck === 2) restartSound();             // still stuck, so start over
+    if (soundStuck === 4) toast("Click anywhere to turn the sound back on.");
+  }
+  soundTime = audio ? audio.currentTime : 0;
+  showSoundNote();
+}
+function restartSound() {
+  const old = audio, music = musicOn, sound = !!soundOut, chime = !!chimeOut;
+  stopSound(); cancelChime(); stopMusic(); stopGuitar();
+  audio = null;
+  if (old && old.state !== "closed") old.close().catch(() => {});
+  if (music) startMusic();
+  if (sound) startSound();
+  if (chime && study().running) planChime(secondsLeft());
+}
+// runs on every click or key, here and in the room, because that's when browsers allow sound
+function wakeSound() {
+  if (soundAsleep) {
+    soundAsleep = false;
+    if (study().running) { if (!musicOn) startSound(); planChime(secondsLeft()); }
+  } else if (audio && (musicOn || soundOut)) {
+    if (soundStuck > 1) { soundStuck = 0; restartSound(); }
+    else if (audio.state !== "running") getAudio();
+  }
+  showSoundNote();
+}
+for (const what of ["pointerdown", "click", "keydown"]) document.addEventListener(what, wakeSound, true);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !soundAsleep) wakeSound(); });
+setInterval(checkSound, 1000);
 // hear a sound for a few seconds before you start the timer
 let previewTimer = 0;
 function previewSound() {
   clearTimeout(previewTimer);
   startSound();
-  if (soundOut) previewTimer = setTimeout(() => { if (!study().running) stopSound(); }, 9000);
+  if (soundOut) previewTimer = setTimeout(() => { if (!study().running) { stopSound(); showSoundNote(); } }, 9000);
 }
 function previewChime() {
   if (!getAudio()) return;

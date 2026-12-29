@@ -110,8 +110,6 @@ function setUpMusic() {
   const { r } = pixelPainter($("#musicButton canvas"));
   for (const [x, y, w, h] of [[4, 1, 7, 2], [4, 1, 1, 9], [10, 1, 1, 8], [2, 8, 3, 3], [8, 7, 3, 3]]) r(x, y, w, h, "#3a2436");
   $("#musicButton").addEventListener("click", stopMusic);
-  // phones pause sound when you switch apps, so start it again when you come back
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && musicOn) audio.resume(); });
   // phones only allow sound right when you tap, and the walk to the record player takes longer than that
   document.addEventListener("click", e => { if (e.target.closest?.('[data-tiny-spot="music"]')) getAudio(); }, true);
 }
