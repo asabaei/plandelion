@@ -1,0 +1,70 @@
+/* Layout only. The original 192x148 room, its palette, artwork,
+   scripts, sprites, and animation remain untouched. */
+html,body{width:100%;height:100%;overflow:hidden}
+body{margin:0;padding:0;gap:0;justify-content:center}
+body>header,body>footer{display:none}
+main{width:100%;height:100%;margin:0;display:grid;place-items:center}
+#stage{flex:none}
+@media(max-width:640px){#panel[data-page=me]{top:10px;left:10px}}
+/* Backup belongs to the outer productivity app, not its room projection. */
+#panel[data-page=me] details{display:none}
+
+/* A compact pixel-styled settings card; the room canvas keeps its exact scale. */
+#panel.box{--settings-border:2px;border:2px solid var(--c0);box-shadow:inset 0 0 0 2px var(--c3),inset 0 0 0 4px var(--c1);padding:10px;gap:6px;background:var(--c3);font-size:14px;line-height:1.25;overflow:hidden}
+#panel .top{gap:8px;padding:0 2px;flex-shrink:0}
+#panel .top h2{font-size:20px;line-height:1.05}
+#panel #closePanel{min-height:26px;width:28px;padding:2px 5px;border:2px solid var(--c0);font-size:16px;line-height:1}
+#panelBody{padding:1px 3px 2px;gap:8px;overscroll-behavior:contain;scrollbar-width:thin;min-height:0}
+#panel[data-page=me]{inset:10px 10px auto auto;width:min(432px,65%);max-height:calc(100% - 20px)}
+#panel[data-page=window]{inset:auto auto 10px 10px;width:min(356px,calc(100% - 20px));max-height:calc(100% - 20px)}
+#panel[data-page=me] button,#panel[data-page=window] button{font-size:14px;line-height:1.2;border-width:2px;min-height:28px;padding:3px 7px}
+#panel #closePanel{width:28px;min-height:26px;padding:1px 5px}
+#panel .settings-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;position:sticky;top:0;background:var(--c3);z-index:2;padding:2px 0 5px;border-bottom:1px solid var(--c1);flex-shrink:0}
+#panel .settings-tabs button{background:var(--c3);color:var(--c0);border:2px solid var(--c0);white-space:nowrap}
+#panel .settings-tabs button[aria-pressed=true]{background:var(--c0);color:var(--c3)}
+.settings-content,.compact-window-settings{display:flex;flex-direction:column;gap:8px;min-width:0}
+.settings-group{display:flex;flex-direction:column;gap:4px;min-width:0}
+#panel .settings-group h3{font-size:15px;line-height:1.15;font-weight:600}
+#panel .row{gap:4px}
+#panel .settings-group .row button{white-space:normal}
+#panel .compact-palettes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#panel .compact-palettes button{padding:5px 3px;min-height:37px;font-size:13px;line-height:1.1;text-align:center;display:grid;justify-items:center;gap:3px;white-space:normal;align-content:center}
+#panel .chips{border-width:1px}
+#panel .chips i{width:8px;height:8px}
+#panel .settings-pair{display:grid;grid-template-columns:.75fr 1.25fr;gap:9px}
+#panel .swatch{width:26px;height:26px;min-height:26px;padding:0}
+#panel .swatch[aria-pressed=true],#panel .swatch.on{box-shadow:inset 0 0 0 2px var(--c3);outline:1px solid var(--c1);outline-offset:1px}
+#panel .swatch.own{width:26px;height:26px;border-width:2px}
+#panel .settings-name{display:grid;gap:3px;font-size:14px;line-height:1.2;font-weight:600}
+#panel .settings-name input{font-size:14px;line-height:1.2;padding:4px 6px;min-height:28px;border:2px solid var(--c0);font-weight:400}
+#panel .compact-look{display:grid;grid-template-columns:72px minmax(0,1fr);gap:9px;align-items:center}
+#panel .compact-look canvas{width:72px;height:auto;image-rendering:pixelated;background:var(--c2);border:2px solid var(--c0)}
+#panel .compact-look>div{display:grid;gap:6px;min-width:0}
+#talk{inset:auto 10px 10px 10px;max-width:380px;min-height:0;padding:8px 10px;border:2px solid var(--c0);box-shadow:inset 0 0 0 2px var(--c3),inset 0 0 0 4px var(--c1);font-size:16px;line-height:1.25}
+#talk.high{top:10px;bottom:auto}
+@media(max-width:640px){
+ #panel[data-page=me]{position:absolute;inset:5px 5px auto auto;width:min(432px,calc(100% - 10px));max-height:calc(100% - 10px)}
+ #panel[data-page=window]{position:absolute;inset:auto auto 5px 5px;max-height:calc(100% - 10px);width:min(356px,calc(100% - 10px))}
+ #panel.box{padding:8px}
+ #panel .settings-group h3{font-size:14px}
+ #panel .settings-group .row button{min-height:28px}
+ #panel .compact-palettes button{font-size:12px}
+}
+
+/* Compact welcome and events additions, matching the existing in-room controls. */
+#panel .settings-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+#panel .event-note{font-size:13px;line-height:1.35;font-weight:400;margin:2px 0}
+#panel[data-page=hello]{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(365px,calc(100% - 20px));max-height:calc(100% - 20px);height:auto}
+#panel[data-page=hello] #helloForm{gap:8px;min-width:0}
+#panel[data-page=hello] h3{font-size:15px;line-height:1.2}
+#panel[data-page=hello] .meet{padding:3px 0 0;gap:6px;border-width:2px}
+#panel[data-page=hello] .meet canvas{width:60px;max-width:35%;height:auto}
+#panel[data-page=hello] input[type=text],#panel select[data-birth]{font:inherit;border-width:2px;min-height:32px;padding:5px 7px;margin-top:3px}
+#panel[data-page=hello] button:not(#closePanel){font-size:14px;min-height:30px;border-width:2px;padding:4px 8px}
+#panel[data-page=hello] .go{bottom:-2px;min-height:35px;font-size:16px;z-index:1}
+#panel select[data-birth]{max-width:100%}
+@media(max-width:420px){
+ #panel[data-page=hello]{inset:50% auto auto 50%;width:calc(100% - 10px);max-height:calc(100% - 10px)}
+ #panel .settings-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #panel[data-page=hello] .meet canvas{width:40px}
+}

@@ -1,0 +1,98 @@
+/* text, accent, soft and paper. room.js swaps them when you pick a room color */
+:root{--c0:#3a2436;--c1:#a8506a;--c2:#f3b9b0;--c3:#fff4e4;--px:4px}
+*{font-variant-ligatures:none!important;box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 16px;background:var(--c0);color:var(--c3);font:18px/1.4 "Pixelify Sans",ui-monospace,Menlo,monospace;font-variant-ligatures:none}
+h1,h2,h3,p{margin:0;font-weight:600}
+h1{font-size:32px;line-height:1}
+h2{font-size:26px;line-height:1.1}
+h3{font-size:20px}
+header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:center}
+nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+footer{color:var(--c2);font-size:16px;text-align:center}
+main{flex:none;display:grid;place-items:center}
+
+button,input,textarea,select{font:inherit;color:var(--c0);background:var(--c3);border:3px solid var(--c0);border-radius:0}
+button{cursor:pointer;padding:6px 12px;min-height:40px}
+button:hover{background:var(--c2)}
+button[aria-pressed=true]{background:var(--c0);color:var(--c3)}
+nav button{border-color:var(--c3);background:var(--c0);color:var(--c3)}
+nav button:hover,nav button.on{background:var(--c3);color:var(--c0)}
+:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+input[type=text],textarea{width:100%;padding:8px 10px;min-height:44px}
+select{min-height:44px;padding:6px 10px}
+textarea{resize:vertical;line-height:1.5}
+::placeholder{color:var(--c1);opacity:1}
+
+/* the game screen */
+#stage{position:relative}
+#room{display:block;image-rendering:pixelated;outline-offset:4px;touch-action:manipulation}
+.box,#talk{background:var(--c3);color:var(--c0);border:var(--px) solid var(--c0);box-shadow:inset 0 0 0 var(--px) var(--c3),inset 0 0 0 calc(var(--px)*2) var(--c1)}
+#talk{position:absolute;left:0;right:0;bottom:0;min-height:22%;padding:calc(var(--px)*4) calc(var(--px)*5);font-size:clamp(17px,calc(var(--px)*5.4),30px);line-height:1.25;pointer-events:none;visibility:hidden}
+#talk.show{visibility:visible}
+#talk.high{top:0;bottom:auto;min-height:0}
+
+/* planner pages open on top of the room */
+#panel{position:absolute;inset:calc(var(--px)*4);padding:calc(var(--px)*4);display:flex;flex-direction:column;gap:12px}
+/* these pages leave part of the room showing, so you can watch it change */
+#panel[data-page=window]{top:47%}
+#panel[data-page=me]{left:44%}
+#panel[data-page=hello]{inset:4% 19%}
+#helloForm{display:flex;flex-direction:column;gap:12px}
+#helloForm input{margin-top:4px}
+.meet{justify-content:center;background:var(--c2);border:3px solid var(--c0);padding:8px 0 0;gap:4px}
+.meet canvas{width:72px;image-rendering:pixelated}
+.go{position:sticky;bottom:-3px;flex:none;box-shadow:0 0 0 6px var(--c3);background:var(--c1);color:var(--c3);min-height:48px;font-size:20px}
+.go:hover{background:var(--c0)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#panelBody{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:14px;padding:3px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row.tight{flex-wrap:nowrap}
+.row>input[type=text]{flex:1 1 140px}
+.spread{justify-content:space-between}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:10px;border-bottom:3px dotted var(--c2);padding:4px 0}
+li label{flex:1;display:flex;gap:10px;align-items:center;min-height:36px;cursor:pointer;overflow-wrap:anywhere}
+li .done{text-decoration:line-through}
+li button,.pin button{min-height:32px;padding:0 9px;border-color:transparent;background:none}
+input[type=checkbox]{appearance:none;flex:none;width:24px;height:24px;margin:0;cursor:pointer}
+input[type=checkbox]:checked{background:var(--c0);box-shadow:inset 0 0 0 4px var(--c3)}
+.bar{height:16px;border:3px solid var(--c0)}
+.bar i{display:block;height:100%;background:var(--c1)}
+.pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;background:var(--c2);padding:12px;border:3px solid var(--c0)}
+.pin{background:var(--c3);border:3px solid var(--c0);padding:8px;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere}
+.pin canvas{width:100%;image-rendering:pixelated;display:block}
+.pin button{align-self:flex-end}
+.case{width:fit-content;max-width:100%;align-self:center;background:#643a2c;border:6px solid #c07c48;outline:3px solid var(--c0);padding:14px 10px 0;margin:3px}
+.shelf{display:grid;grid-template-columns:repeat(6,minmax(0,min(82px,8.5vh)));justify-content:center;gap:4px;border-bottom:10px solid #c07c48;box-shadow:0 3px 0 var(--c0);margin:0 -10px 16px;padding:0 10px}
+.shelf:last-child{border:0;box-shadow:none;margin-bottom:0}
+.shelf button{padding:0;border:0;background:none;min-height:0;line-height:0;transition:transform .1s}
+.shelf button:hover,.shelf button:focus-visible{background:none;transform:translateY(-6px)}
+.shelf canvas{width:100%;image-rendering:pixelated}
+.look{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start}
+.look canvas{width:112px;image-rendering:pixelated;background:var(--c2);border:3px solid var(--c0)}
+.look>div:last-child{display:flex;flex-direction:column;gap:12px}
+.pals button{display:flex;gap:8px;align-items:center}
+.chips{display:flex;border:2px solid var(--c0)}
+.chips i{width:9px;height:16px}
+.swatch{width:40px;height:40px;padding:0;display:grid;place-items:center}
+.swatch[aria-pressed=true],.swatch.on{box-shadow:inset 0 0 0 4px var(--c3);outline:3px solid var(--c1)}
+.swatch.own{position:relative;border:3px dashed var(--c0);cursor:pointer}
+.swatch.own input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+details summary{cursor:pointer;min-height:36px}
+.file{border:3px solid var(--c0);padding:6px 12px;min-height:40px;cursor:pointer}
+.file:hover{background:var(--c2)}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+
+@media(max-width:640px){
+ h1{font-size:26px}
+ main{margin:0 -16px}
+ nav button{padding:4px 9px;font-size:16px}
+ #panel{position:fixed;inset:10px;z-index:5;--px:4px;padding:18px}
+ #panel[data-page=hello]{inset:10px}
+ #panel[data-page=window]{top:auto}
+ #panel[data-page=me]{left:10px;top:52%}
+ .look{grid-template-columns:1fr}.look canvas{width:96px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

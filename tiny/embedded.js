@@ -1,0 +1,115 @@
+"use strict";
+/* Integration adapter; original Tiny Elsewhere room.js and sprites.js are unchanged.
+   Navigate only productivity destinations to the outer app; the original room's
+   customization, scenery, music and all other interactions stay in this frame. */
+(() => {
+ const bridge=window.parent!==window?window.parent.LittleRoomBridge:null;
+ if(!bridge)return;
+ const fields=["name","theme","time","weather","labels","lights","rug","corner","drink","season","birthMonth","birthDay","met","lamp","pet","coat","petName","look"];
+ const originalSave=save, originalPanel=openPanel;
+ // the wall clock opens the focus timer
+ SPOTS.clock={hit:[116,6,17,17],stand:[112,86],arrow:[124,1]};
+ ORDER_OF_CLICKS.unshift("clock");
+ // Compact settings categories. The original room, sprite assets, options and
+ // controls are unchanged; only their presentation is reorganized.
+ let settingsTab="room";
+ const group=(name,content)=>`<section class="settings-group"><h3>${name}</h3>${content}</section>`;
+ const settingName=(id,label,value)=>`<label class="settings-name">${label}<input type="text" id="${id}" data-text="${id==="my-name"?"name":"petName"}" maxlength="20" value="${esc(value)}"></label>`;
+ PAGES.me=function(){
+   const l=state.look, coats=Object.entries(COATS[state.pet]||{}).map(([k,c])=>[k,c[0]]);
+   const tabs=`<nav class="settings-tabs" aria-label="Customize sections">${[["room","Room"],["character","Character"],["pet","Pet"],["events","Events"]].map(([key,label])=>`<button type="button" data-settings-tab="${key}" aria-pressed="${settingsTab===key}">${label}</button>`).join("")}</nav>`;
+   const room=()=>group("Room colors",`<div class="row pals compact-palettes">${Object.entries(THEMES).map(([k,t])=>`<button data-set="theme" data-value="${k}" aria-pressed="${state.theme===k}"><span class="chips">${(t.retro?t.ui:[t.wall,t.trim,t.rug,t.curtain]).map(c=>`<i style="background:${c}"></i>`).join("")}</span><span>${t.name}</span></button>`).join("")}</div>`)
+     +group("Rug",pick("rug",[["flowers","Flowers"],["hearts","Hearts"],["stripes","Stripes"],["checks","Checks"]],state.rug))
+     +group("My corner",pick("corner",[["guitar","Guitar"],["easel","Easel"],["telescope","Telescope"],["none","Empty"]],state.corner))
+     +group("In my mug",pick("drink",[["tea","Tea"],["coffee","Coffee"],["cocoa","Hot cocoa"]],state.drink))
+     +`<div class="settings-pair">${group("String lights",pick("lights",[[true,"On"],[false,"Off"]],state.lights))}${group("Signs",pick("labels",[["all","Always show"],["near","Only when close"]],state.labels))}</div>`;
+   const character=()=>`<div class="compact-look"><canvas id="mirror" width="24" height="26" role="img" aria-label="Your character"></canvas><div>${settingName("my-name","Your name",state.name)}${group("Hair",pick("look.hair",[["long","Long"],["bob","Bob"],["buns","Buns"],["short","Short"]],l.hair))}</div></div>`
+     +group("Hair color",swatches("look.hairColor",HAIR_COLORS))
+     +group("Skin",swatches("look.skin",SKIN))
+     +group("Outfit",pick("look.outfit",[["overalls","Overalls"],["dress","Dress"],["skirt","Skirt"],["pants","Pants"]],l.outfit))
+     +group(l.outfit==="dress"?"Dress color":"Top color",swatches("look.topColor",CLOTHES_COLORS))
+     +(l.outfit==="dress"?"":group(({overalls:"Overalls",skirt:"Skirt",pants:"Pants"})[l.outfit]+" color",swatches("look.bottomColor",CLOTHES_COLORS)));
+   const petSettings=()=>group("Pet",pick("pet",[["cat","Cat"],["dog","Dog"],["none","None"]],state.pet))
+      +(coats.length?group("Coat",pick("coat",coats,COATS[state.pet][state.coat]?state.coat:coats[0][0]))+settingName("pet-name","Pet’s name",state.petName):"");
+   const events=()=>group("Holiday decorations",pick("season",HOLIDAYS,state.season)+`<p class="event-note">By the calendar decorates your room on the right dates. Choose an event to preview it. Fireworks look best at night.</p>`)
+     +group("My birthday",birthdayPicker()+`<p class="event-note">Only the month and day are saved.</p>`)
+     +`<div class="row"><button type="button" data-hello>See the welcome card again</button></div>`;
+   return ["Customize",tabs+`<div class="settings-content">${({room,character,pet:petSettings,events})[settingsTab]()}</div>`];
+ };
+ PAGES.window=()=>["Window settings",`<div class="compact-window-settings">${group("Time of day",pick("time",[["auto","Real time"],["day","Day"],["sunset","Sunset"],["night","Night"]],state.time))}${group("Weather",pick("weather",[["clear","Clear"],["rain","Rain"],["snow","Snow"],["petals","Petals"]],state.weather))}</div>`];
+ $("panelBody").addEventListener("click",e=>{
+   const tab=e.target.closest("[data-settings-tab]");if(!tab)return;
+   const next=tab.dataset.settingsTab;if(!["room","character","pet","events"].includes(next))return;
+   settingsTab=next;render();$("panelBody").scrollTop=0;
+   $("panelBody").querySelector(`[data-settings-tab="${next}"]`)?.focus({preventScroll:true});
+ });
+
+ const readSettings=()=>Object.fromEntries(fields.map(k=>[k,structuredClone(state[k])]));
+ const applySettings=(value)=>{
+   if(!value || typeof value!=="object")return;
+   const incoming={};for(const k of fields)if(Object.hasOwn(value,k))incoming[k]=value[k];
+   load({...state,...incoming});
+   state.season=HOLIDAYS.some(([key])=>key===state.season)?state.season:"auto";
+   state.birthMonth=Number.isInteger(+state.birthMonth)&&+state.birthMonth>=1&&+state.birthMonth<=12?+state.birthMonth:0;
+   state.birthDay=state.birthMonth&&Number.isInteger(+state.birthDay)?Math.max(0,Math.min(+state.birthDay,new Date(2024,state.birthMonth,0).getDate())):0;
+   state.met=state.met===true;useColors();checkHolidays();
+ };
+ const portrait=()=>{
+   const c=document.createElement("canvas");c.width=24;c.height=26;
+   const ctx=c.getContext("2d"), colors=personColors();
+   personArt(state.look,"front",0).forEach((row,y)=>[...row].forEach((ch,x)=>{
+     if(colors[ch]!==undefined){const [hex,shade]=COLORS[names[colors[ch]]];ctx.fillStyle=theme.retro?theme.ui[shade]:hex;ctx.fillRect(x+2,y+2,1,1);}
+   }));
+   return c.toDataURL("image/png");
+ };
+ const sendSettings=()=>bridge.update(readSettings(),portrait());
+ // Keep a single source of truth for planner information; these are just the
+ // original drawing's counts for papers on the desk and pins on the corkboard.
+ const initialTasks=state.tasks,initialPins=state.pins;
+ const refresh=(model=bridge.model())=>{
+    if(model.config&&JSON.stringify(readSettings())!==JSON.stringify(model.config)){
+      applySettings(model.config);if(panelOpen())render();
+    }
+    state.tasks=Array.from({length:Math.min(6,Math.max(0,model.tasksLeft||0))},()=>({day:today(),done:false}));
+    state.pins=Array.from({length:Math.min(6,Math.max(0,model.pins||0))},()=>({}));
+    drawRoom();
+ };
+ save=function(){
+   const projectedTasks=state.tasks,projectedPins=state.pins;
+   state.tasks=initialTasks;state.pins=initialPins;
+   let result;try{result=originalSave()}finally{state.tasks=projectedTasks;state.pins=projectedPins}
+   sendSettings();return result;
+ };
+ openPanel=function(name){
+   const target={desk:"desk",board:"vision",books:"books",clock:"focus"}[name];
+   if(target){clearTimeout(hideTalk);clearInterval(typing);$("talk").classList.remove("show");bridge.navigate(target);return}
+   return originalPanel(name);
+ };
+ function fitEmbedded(){
+   const avail=Math.min(innerWidth/W,innerHeight/H);
+   if(!Number.isFinite(avail)||avail<=0)return;
+   const px=avail;   // fill the whole window, so there's never a frame around the room
+   canvas.style.width=W*px+"px";canvas.style.height=H*px+"px";
+   $("stage").style.setProperty("--px",px+"px");
+ }
+ addEventListener("resize",fitEmbedded);
+ document.fonts?.ready.then(fitEmbedded);
+ const snapshot=()=>({you:{x:you.x,y:you.y,dir:you.dir,sitting:you.sitting},pet:{x:pet.x,y:pet.y,dir:pet.dir,sleeping:pet.sleeping},toy:{x:toy.x,y:toy.y}});
+ const restore=memory=>{
+   if(!memory)return;
+   for(const [obj,stored] of [[you,memory.you],[pet,memory.pet],[toy,memory.toy]]){
+      if(!stored||!Number.isFinite(stored.x)||!Number.isFinite(stored.y))continue;
+      obj.x=Math.max(0,Math.min(W,stored.x));obj.y=Math.max(0,Math.min(H,stored.y));
+      if(obj!==toy)obj.dir=stored.dir;
+   }
+   you.sitting=!!memory.you?.sitting;you.dir="front";
+   pet.sleeping=!!memory.pet?.sleeping;pet.wait=ticks+(pet.sleeping?1300:120);
+   clearTimeout(hideTalk);clearInterval(typing);$("talk").classList.remove("show");
+ };
+ const model=bridge.model();
+ if(model.config)applySettings(model.config);
+ else applySettings(Object.fromEntries(fields.map(k=>[k,structuredClone(START[k])])));
+ restore(model.memory);refresh(model);fitEmbedded();
+ window.TinyElsewhereRoom={visit,openPanel,refresh,snapshot};
+ sendSettings();if(!state.met || !model.memory) welcomeRoom();bridge.ready();
+})();

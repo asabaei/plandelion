@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6ecde">
+<title>Plandelion</title>
+<meta name="description" content="A cozy pixel-art planner with a room, goals that grow and a study timer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet">
+<!-- Silkscreen is only used for numbers: in Pixelify Sans a 5 looks like an S -->
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&text=0123456789&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="pixel.css?v=3">
+</head><body>
+<div id="app">
+<header class="top"><button class="brand" data-view="home"><canvas id="brandIcon" class="brand-icon" width="19" height="20" aria-hidden="true"></canvas><span>Plandelion</span></button><nav id="nav" aria-label="Main navigation"><button data-view="home"><span class="nav-icon nav-icon-home" aria-hidden="true"></span><span>Home</span></button><button data-view="desk"><span class="nav-icon nav-icon-desk" aria-hidden="true"></span><span>Desk</span></button><button data-view="focus"><span class="nav-icon nav-icon-focus" aria-hidden="true"></span><span>Focus</span></button><button data-view="goals"><span class="nav-icon nav-icon-goals" aria-hidden="true"></span><span>Goals</span></button><button data-view="vision"><span class="nav-icon nav-icon-vision" aria-hidden="true"></span><span>Vision<span class="nav-extra"> board</span></span></button><button data-view="journal"><span class="nav-icon nav-icon-journal" aria-hidden="true"></span><span>Journal</span></button><button data-view="books"><span class="nav-icon nav-icon-books" aria-hidden="true"></span><span>Bookshelf</span></button></nav><button class="profile" data-view="custom"><canvas id="profileSprite" width="40" height="52" style="visibility:hidden"></canvas><span id="profileName">Me</span><span class="chev">⌄</span></button></header>
+<main id="main"></main>
+<footer><span>Plandelion</span><button data-view="settings">Settings &amp; backup</button></footer>
+</div>
+<dialog id="modal"><div id="modalContent"></div></dialog>
+<button id="studyPill" data-view="focus" hidden><span class="nav-icon nav-icon-focus" aria-hidden="true"></span><span id="studyPillText"></span></button>
+<div id="toast" role="status"></div>
+<script src="room.js?v=27"></script>
+<script src="sprites.js?v=23"></script>
+<script src="board.js?v=7"></script>
+<script src="planner.js?v=24"></script>
+<script src="journal.js?v=20"></script>
+<script src="tiny-bridge.js?v=21"></script>
+<script src="bookshelf.js?v=15"></script>
+<script src="deskview.js?v=3"></script>
+<script src="focus.js?v=5"></script>
+<script src="goals.js?v=2"></script>
+<script src="app.js?v=28"></script>
+</body></html>

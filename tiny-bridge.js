@@ -1,0 +1,38 @@
+"use strict";
+let tinyRoomMemory=null, tinyPendingSpot=null, tinyPortraitImage=null;
+function tinyFrame(){return document.getElementById("tinyRoomFrame")}
+function tinyRoomAPI(){try{return tinyFrame()?.contentWindow?.TinyElsewhereRoom||null}catch{return null}}
+function drawTinyProfile(){
+ const c=document.getElementById("profileSprite");
+ if(!c||!tinyPortraitImage?.complete||!tinyPortraitImage.naturalWidth)return;
+ const ctx=c.getContext("2d");ctx.clearRect(0,0,c.width,c.height);ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(tinyPortraitImage,0,0,c.width,c.height);c.style.visibility="visible";
+}
+function tinyPortrait(src){
+ if(typeof src!=="string"||!src.startsWith("data:image/png;base64,"))return;
+ if(tinyPortraitImage?.src===src){drawTinyProfile();return}
+ const image=new Image();tinyPortraitImage=image;image.onload=drawTinyProfile;image.src=src;
+}
+function tinyRoomVisit(spot){
+ const api=tinyRoomAPI();
+ if(!api){tinyPendingSpot=spot;return}
+ tinyPendingSpot=null;
+ if(spot==="me")api.openPanel("me");else api.visit(spot);
+}
+function rememberTinyRoom(){const api=tinyRoomAPI();if(api)tinyRoomMemory=api.snapshot()}
+const LittleRoomBridge={
+ model(){return {config:state.profile.tinyRoom||null,memory:tinyRoomMemory,tasksLeft:tasksFor(now).filter(t=>!t.done).length,pins:getMonth(period.slice(0,4)).vision.length}},
+ update(config,portrait){
+   if(!config||typeof config!=="object")return;
+   const changed=JSON.stringify(state.profile.tinyRoom)!==JSON.stringify(config);
+   if(changed){state.profile.tinyRoom=config;if(config.name?.trim())state.profile.name=config.name.trim();save()}
+   applyRoomTheme();
+   const profile=document.getElementById("profileName");if(profile)profile.textContent=state.profile.name||"Me";
+   if(view==="home"){const heading=document.querySelector("#main h1");if(heading)heading.textContent=homeTitle()}
+   tinyPortrait(portrait);
+ },
+ ready(){if(tinyPendingSpot)tinyRoomVisit(tinyPendingSpot);else drawTinyProfile()},
+ navigate(target){if(["desk","vision","books","focus"].includes(target))go(target)}
+};
+window.LittleRoomBridge=LittleRoomBridge;
+document.addEventListener("click",e=>{const b=e.target.closest("button[data-tiny-spot]");if(b)tinyRoomVisit(b.dataset.tinySpot)});

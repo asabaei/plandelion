@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plandelion</title>
+<meta name="claude:search" content="A cozy pixel room drawn in code that doubles as a planner. A little character walks to the desk for to-dos and goals, the vision board for pins, the bookshelf for a monthly journal, the window for time and weather, the lamp for light and the record player for music. Looks like an old handheld game, with room colors, outfits and a pet to choose.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="embedded.css?v=16">
+</head>
+<body>
+<header>
+  <h1>Plandelion</h1>
+  <nav id="tabs" aria-label="Places in the room">
+    <button data-spot="desk">Desk</button>
+    <button data-spot="board">Vision board</button>
+    <button data-spot="books">Bookshelf</button>
+    <button data-spot="window">Window</button>
+    <button data-spot="lamp">Lamp</button>
+    <button data-spot="music">Music</button>
+    <button data-spot="me">Make it mine</button>
+  </nav>
+</header>
+
+<main>
+  <div id="stage">
+    <canvas id="room" width="192" height="148" tabindex="0" aria-label="A small pixel room with a desk, window, vision board, record player, lamp, bookshelf and armchair"></canvas>
+    <p id="talk" role="status"></p>
+    <section id="panel" class="box" hidden aria-labelledby="panelTitle">
+      <div class="top"><h2 id="panelTitle"></h2><button id="closePanel" aria-label="Close">x</button></div>
+      <div id="panelBody"></div>
+    </section>
+  </div>
+</main>
+
+<footer>Click a sign, the armchair, the mug, the toy or your pet. Walk with the arrow keys, press Enter to use things.</footer>
+
+<script src="sprites.js"></script>
+<script src="room.js?v=16"></script>
+<script src="holidays.js?v=16"></script>
+<script src="planner.js?v=17"></script>
+<script src="embedded.js?v=19"></script>
+</body>
+</html>
