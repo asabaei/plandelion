@@ -1,40 +1,31 @@
 "use strict";
 // The record player. The music plays from here instead of inside the room,
 // so it keeps going when you open another page.
-let musicOn = false, musicOut = null, musicTimer = 0, musicBeat = 0;
-const MUSIC_CHORDS = [[48, 64, 67, 71, 76], [45, 60, 64, 67, 72], [41, 57, 60, 64, 69], [43, 59, 62, 64, 71]];
-const MUSIC_ORDER = [1, 2, 3, 4, 3, 2, 4, 3];
+let musicOn = false, musicOut = null, musicTimer = 0;
 
-function musicNote(n, when, long, loud, shape) {
-  const o = audio.createOscillator(), v = audio.createGain(), soft = audio.createBiquadFilter();
-  o.type = shape;
-  o.frequency.value = 440 * 2 ** ((n - 69) / 12);
-  soft.type = "lowpass";
-  soft.frequency.value = 1500;
-  v.gain.setValueAtTime(0, when);
-  v.gain.linearRampToValueAtTime(loud, when + .03);
-  v.gain.exponentialRampToValueAtTime(.0005, when + long);
-  o.connect(soft); soft.connect(v); v.connect(musicOut);
-  o.start(when);
-  o.stop(when + long + .05);
+// which record is on. it's remembered for next time
+function pickedSong() {
+  const key = state.profile.record;
+  return SONGS.some(x => x[0] === key) ? key : "tune";
+}
+function playSong(key) {
+  state.profile.record = key;
+  save();
+  stopMusic();
+  return startMusic();
 }
 function startMusic() {
   if (musicOn) return true;
   if (!getAudio()) return false;
   stopSound();                          // one song at a time
+  stopGuitar();
   musicOn = true;
   musicOut = audio.createGain();
   musicOut.connect(audio.destination);
-  let when = audio.currentTime + .1;
+  const player = makeSongPlayer(pickedSong(), musicOut);
+  // book the next few seconds of notes, again and again
   (function play() {
-    if (when < audio.currentTime) when = audio.currentTime + .1;
-    while (when < audio.currentTime + 2.5) {
-      const chord = MUSIC_CHORDS[(musicBeat >> 3) % 4], i = musicBeat % 8;
-      if (i === 0) { musicNote(chord[0], when, 2.6, .09, "triangle"); musicNote(chord[0] + 12, when, 2.2, .03, "sine"); }
-      if (i !== 5 || (musicBeat >> 5) % 2) musicNote(chord[MUSIC_ORDER[i]], when, 1.1, .045, "triangle");
-      musicBeat++;
-      when += i % 2 ? .30 : .36;        // a little swing
-    }
+    player(audio.currentTime + 2.5);
     musicTimer = setTimeout(play, 500);
   })();
   showMusic();

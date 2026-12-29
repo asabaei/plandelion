@@ -32,6 +32,8 @@ const LittleRoomBridge={
    tinyPortrait(portrait);
  },
  musicOn:()=>musicOn,
+ songs:()=>SONGS.map(([key,name,color])=>({key,name,color,picked:key===pickedSong()})),
+ playSong:key=>playSong(key),
  toggleMusic(){if(musicOn){stopMusic();return true}return startMusic()},
  wakeAudio(){getAudio()},
  playGuitar:()=>playGuitar(),

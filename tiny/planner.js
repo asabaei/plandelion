@@ -39,12 +39,16 @@ function visit(name){
   if(name === "cake"){ you.dir = "right"; return blowCandles(); }
   you.dir = "back";
   if(name === "chair"){ you.sitting = true; you.dir = "front"; return say("Ahh. Comfy."); }
-  if(name === "music"){ mark(null); const ok = toggleMusic(); return say(!ok ? "The record player won't start here." : playing ? "Now playing: a cozy little tune." : "Shh. Quiet time."); }
+  if(name === "music"){ mark(null); return useRecordPlayer(); }
   if(name === "lamp"){ state.lamp = !state.lamp; save(); mark(null); return say(state.lamp ? "Click! The lamp is on." : "Click! The lamp is off."); }
   const lines = {desk:"Let's see what today looks like...",board:"All the things I'm dreaming about.",books:"Which month should I open?",window:"What's it like outside?",clock:"Time for a little focus."};
   say(lines[name], () => openPanel(name));
  });
  if(name === "corner" && state.corner === "easel") freshCanvas();       // it's already blank by the time you get there
+}
+function useRecordPlayer(){
+ const ok = toggleMusic();
+ say(!ok ? "The record player won't start here." : playing ? "Now playing: a cozy little tune." : "Shh. Quiet time.");
 }
 function drink(){
  mark(null); you.holding = "mug"; you.sipUntil = ticks+520; if(!you.sitting) you.dir = "front";

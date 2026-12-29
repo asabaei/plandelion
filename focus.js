@@ -5,7 +5,7 @@
 
 const PRESETS = [5, 15, 30, 45, 60];      // minutes
 const BREAKS = [5, 10, 15];
-const SOUNDS = [["off", "Quiet"], ["musicbox", "Music box"], ["dreamy", "Dreamy"], ["bells", "Wind chimes"], ["tune", "Cozy tune"]];
+const SOUNDS = [["off", "Quiet"], ...SONGS];      // the songs are in songs.js
 const BREAK_IDEAS = ["Stand up and stretch.", "Sip some water.", "Look at something far away.", "Get a little snack.", "Take five slow breaths."];
 
 /* Everything the timer needs to remember is in state.study.
@@ -18,6 +18,7 @@ function study() {
   const s = state.study && typeof state.study === "object" ? state.study : (state.study = {});
   s.minutes = keepBetween(s.minutes || Math.round((state.profile.focusDuration || 1800) / 60), 1, 24 * 60);
   if (!BREAKS.includes(s.breakMinutes)) s.breakMinutes = 5;
+  if (["musicbox", "dreamy", "bells"].includes(s.sound)) s.sound = "tune";     // older sounds that are gone now
   if (!SOUNDS.some(x => x[0] === s.sound)) s.sound = "off";
   if (typeof s.chime !== "boolean") s.chime = true;
   if (!Array.isArray(s.log)) s.log = [];
@@ -311,7 +312,7 @@ function startSound() {
   soundOut.gain.setValueAtTime(0, audio.currentTime);
   soundOut.gain.linearRampToValueAtTime(1, audio.currentTime + 1);
   soundOut.connect(audio.destination);
-  const player = makePlayer(kind, soundOut);
+  const player = makeSongPlayer(kind, soundOut);
   // book the next few seconds of notes, again and again
   (function play() {
     player(audio.currentTime + 2.5);
@@ -350,82 +351,6 @@ function playNote(out, n, when, long, loud, shape = "sine") {
   v.gain.exponentialRampToValueAtTime(.0005, when + long);
   o.connect(v); v.connect(out);
   o.start(when); o.stop(when + long + .05);
-}
-// a soft echo, so notes fade away gently
-function makeEcho(out, seconds, amount) {
-  const send = audio.createGain(), delay = audio.createDelay(2), low = audio.createBiquadFilter(), again = audio.createGain();
-  delay.delayTime.value = seconds;
-  low.type = "lowpass";
-  low.frequency.value = 1600;
-  again.gain.value = amount;
-  send.connect(out);
-  send.connect(delay); delay.connect(low); low.connect(again); again.connect(delay); again.connect(out);
-  return send;
-}
-/* Every sound is only soft notes, with no noise in it.
-   makePlayer gives back a function: play(until) books all the notes up to that time. */
-function makePlayer(kind, out) {
-  let step = 0, when = audio.currentTime + .1;
-  const any = list => list[Math.floor(Math.random() * list.length)];
-  const chords = [[48, 64, 67, 71, 76], [45, 60, 64, 67, 72], [41, 57, 60, 64, 69], [43, 59, 62, 64, 71]];   // C, A minor, F, G
-  const tune = {
-    // the same song as the record player in the room
-    tune() {
-      const chord = chords[(step >> 3) % 4], i = step % 8;
-      if (i === 0) playNote(out, chord[0], when, 2.6, .09, "triangle");
-      if (i !== 5 || (step >> 5) % 2) playNote(out, chord[[1, 2, 3, 4, 3, 2, 4, 3][i]], when, 1.1, .035, "triangle");
-      return i % 2 ? .30 : .36;
-    },
-    // a slow little lullaby
-    musicbox() {
-      const chord = chords[(step >> 3) % 4], i = step % 8;
-      if (i === 0) playNote(echo, chord[0] + 12, when, 5, .05);
-      if (i === 0 || i === 3 || i === 6 || i % 2 && Math.random() < .45) {
-        const n = any(chord.slice(1)) + 12;
-        playNote(echo, n, when, 3.2, .06);
-        playNote(echo, n + 12, when, 1.3, .012);
-      }
-      return .62;
-    },
-    // long, warm chords that slowly melt into each other
-    dreamy() {
-      const chord = [[48, 55, 64, 71], [45, 52, 60, 67], [41, 53, 60, 64], [43, 50, 59, 64]][step % 4];
-      chord.forEach((n, i) => { playPad(n, when, 11, i ? .035 : .05, -4); playPad(n, when, 11, i ? .035 : .05, 4); });
-      if (step % 2) playNote(echo, chord[3] + 12, when + 4, 4, .02);
-      return 7.5;
-    },
-    // a few notes at a time, like a breeze going by
-    bells() {
-      const scale = [72, 74, 76, 79, 81, 84], many = 1 + Math.floor(Math.random() * 4);
-      let at = when;
-      for (let i = 0; i < many; i++) {
-        const n = any(scale), loud = .022 + Math.random() * .025;
-        playNote(echo, n, at, 4.5, loud);
-        playNote(echo, n + 17.6, at, 1.6, loud * .18);      // the little metal ring on top
-        at += .16 + Math.random() * .4;
-      }
-      return at - when + 1.2 + Math.random() * 2.6;
-    }
-  }[kind];
-  const echo = kind === "tune" ? out : makeEcho(out, { musicbox: .47, dreamy: .7, bells: .55 }[kind], .38);
-  return until => {
-    if (when < audio.currentTime) when = audio.currentTime + .1;
-    while (when < until) { when += tune(); step++; }
-  };
-  function playPad(n, at, long, loud, detune) {
-    const o = audio.createOscillator(), v = audio.createGain(), low = audio.createBiquadFilter();
-    o.type = "triangle";
-    o.frequency.value = 440 * 2 ** ((n - 69) / 12);
-    o.detune.value = detune;
-    low.type = "lowpass";
-    low.frequency.value = 700;
-    v.gain.setValueAtTime(0, at);
-    v.gain.linearRampToValueAtTime(loud, at + 3.5);
-    v.gain.setValueAtTime(loud, at + long - 4);
-    v.gain.linearRampToValueAtTime(0, at + long);
-    o.connect(low); low.connect(v); v.connect(out);
-    o.start(at); o.stop(at + long + .05);
-  }
 }
 function playChime(out, when) { [72, 76, 79, 84].forEach((n, i) => playNote(out, n, when + i * .22, 1.8, .13)); }
 // Browsers slow down timers in tabs you aren't looking at, so the chime is

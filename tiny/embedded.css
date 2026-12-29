@@ -92,3 +92,17 @@ body.peek #scope{width:min(calc(var(--seen-width) - 126px),calc(100vh - 124px))}
 .pet-add b{font-size:22px;line-height:1}
 #panel[data-page=hello] .meet canvas[data-pet-face]{width:45px}
 .pet-list button[aria-pressed=true] canvas{background:var(--c2)}
+
+/* The record player */
+#panel[data-page=music]{position:absolute;inset:10px 10px auto auto;width:min(230px,calc(100% - 20px));max-height:calc(100% - 20px)}
+.record-list{display:grid;gap:4px}
+#panel[data-page=music] button{font-size:15px;line-height:1.2;border-width:2px;min-height:32px;padding:3px 8px}
+#panel .record-list button{display:flex;align-items:center;gap:9px;text-align:left}
+.record-list svg{width:22px;height:22px;flex:none}
+.record-list button[aria-pressed=true] path:first-child{fill:var(--c3)}
+#panel .record-list .record-off{justify-content:center}
+.record-list button[aria-pressed=true] svg{animation:record 1.6s steps(4) infinite}
+@keyframes record{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.record-list svg{animation:none!important}}
+body.peek .record-list{grid-template-columns:1fr 1fr}
+body.peek #panel[data-page=music] button:not(#closePanel){min-height:40px;font-size:14px}
