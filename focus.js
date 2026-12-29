@@ -306,6 +306,7 @@ function startSound() {
   stopSound();
   const kind = study().sound;
   if (kind === "off" || !getAudio()) return;
+  stopMusic();                          // one song at a time
   soundOut = audio.createGain();
   soundOut.gain.setValueAtTime(0, audio.currentTime);
   soundOut.gain.linearRampToValueAtTime(1, audio.currentTime + 1);

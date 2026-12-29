@@ -110,6 +110,17 @@
  if(model.config)applySettings(model.config);
  else applySettings(Object.fromEntries(fields.map(k=>[k,structuredClone(START[k])])));
  restore(model.memory);refresh(model);fitEmbedded();
- window.TinyElsewhereRoom={visit,openPanel,refresh,snapshot};
+ // the outer app plays the music, so it doesn't stop when you leave the room
+ toggleMusic=function(){const ok=bridge.toggleMusic();playing=bridge.musicOn();return ok};
+ playing=bridge.musicOn();
+ const setMusic=on=>{playing=on};
+ canvas.addEventListener("click",e=>{if(spotAt(...toRoom(e))==="music")bridge.wakeAudio()},true);
+ // on phones only part of the room fits on the screen. this keeps the cards inside that part
+ const where=()=>({x:you.x,moving:you.moving,panel:panelOpen()});
+ const look=(left,width,all)=>{
+   document.body.classList.toggle("peek",width<all-2);
+   $("stage").style.setProperty("--seen-left",left+"px");$("stage").style.setProperty("--seen-width",width+"px");
+ };
+ window.TinyElsewhereRoom={visit,openPanel,refresh,snapshot,setMusic,where,look};
  sendSettings();if(!state.met || !model.memory) welcomeRoom();bridge.ready();
 })();

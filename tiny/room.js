@@ -97,6 +97,7 @@ const pet = {x:122,y:124,dir:"left",moving:false,path:null,after:null,wait:0,fas
 const toy = {x:74,y:142,z:0,fly:null,by:null};   // the yarn or the ball. by = who has it
 const keys = new Set();
 let hover = null, ticks = 0;
+// Reduce Motion turns off the sparkles, steam and confetti. walking stays, so nobody teleports
 const calm = matchMedia("(prefers-reduced-motion:reduce)");
 
 function timeOfDay(){
@@ -307,7 +308,7 @@ function drawPlant(){
 }
 const personColors = () => ({o:C.line,e:C.line,f:C.woodDk,s:C.skin,b:C.blush,m:C.mouth,h:C.hair,H:C.hairHi,t:C.topC,p:C.bottomC});
 function drawYou(){
- const f = you.moving && !calm.matches ? (ticks>>3)%4 : 0, sipping = you.holding === "mug" && ticks%130 < 60;
+ const f = you.moving ? (ticks>>3)%4 : 0, sipping = you.holding === "mug" && ticks%130 < 60;
  const pose = {hold:!!you.holding,up:sipping?4:0,blink:sipping || !calm.matches && ticks%260 < 9};
  const dir = you.sitting ? "front" : you.dir, x = you.sitting ? 159 : Math.round(you.x)-10, y = you.sitting ? 91 : Math.round(you.y)-22-(you.moving&&f%2?1:0);
  if(!you.sitting) rect(x+5,Math.round(you.y)-1,10,2,C.shadow);
@@ -460,7 +461,6 @@ function step(who,x,y,speed){
 function standUp(){ if(you.sitting){ you.sitting = false; [you.x,you.y] = SPOTS.chair.stand; } if(you.holding === "mug") you.holding = null; }
 function walkTo(x,y,after){
  standUp(); you.path = findPath(you,x,y); you.after = after || null;
- if(calm.matches){ [you.x,you.y] = you.path.at(-1); you.path = [[you.x,you.y]]; }
 }
 function follow(who,speed){                    // walk along the path, true when you get there
  if(step(who,who.path[0][0],who.path[0][1],speed)) who.path.shift();
@@ -487,7 +487,7 @@ function movePet(){
  if(pet.path){
   pet.moving = true;
   if(follow(pet,pet.fast?1.5:.55)){ pet.moving = false; pet.fast = false; pet.wait = ticks+260+Math.random()*300; const f = pet.after; pet.after = null; if(f) f(); }
- }else if(ticks > pet.wait && !calm.matches && !toy.fly){
+ }else if(ticks > pet.wait && !toy.fly){
   if(Math.random() < .35) sendPet(38,130,() => { pet.x = 38; pet.y = 132; pet.sleeping = true; pet.wait = ticks+1300; });
   else sendPet(30+Math.random()*130,88+Math.random()*52);
  }
@@ -495,7 +495,6 @@ function movePet(){
 function sendPet(x,y,after,fast){
  if(pet.sleeping){ pet.sleeping = false; }
  pet.path = findPath(pet,x,y); pet.after = after || null; pet.fast = !!fast;
- if(calm.matches){ [pet.x,pet.y] = pet.path.at(-1); pet.path = null; pet.after = null; after?.(); }
 }
 
 // ---- playing with the yarn or the ball ----
@@ -506,7 +505,7 @@ function pickUpToy(){
 function throwToy(x,y){
  const [tx,ty] = openSpot(x,Math.max(TOP,y),you); you.holding = null; toy.by = null;
  you.dir = Math.abs(tx-you.x) > 12 ? (tx>you.x?"right":"left") : ty>you.y ? "front" : "back";
- toy.fly = {x:you.x,y:you.y,tx,ty,t:0,time:calm.matches?1:34,high:22,next:chase}; toy.hops = 0;
+ toy.fly = {x:you.x,y:you.y,tx,ty,t:0,time:34,high:22,next:chase}; toy.hops = 0;
  setTimeout(() => { if(!toy.by) sendPet(tx,ty,null,true); },120);                       // the pet starts running right away
 }
 function moveToy(){
@@ -514,7 +513,7 @@ function moveToy(){
  const k = Math.min(1,++f.t/f.time); toy.x = f.x+(f.tx-f.x)*k; toy.y = f.y+(f.ty-f.y)*k; toy.z = Math.sin(k*Math.PI)*f.high+(f.from||0)*(1-k);
  if(k === 1){ toy.fly = null; toy.z = 0; f.next?.(); }
 }
-function bump(x,y,next){ const [tx,ty] = openSpot(x,y,you); toy.fly = {x:toy.x,y:toy.y,tx,ty,t:0,time:calm.matches?1:22,high:7,next}; }
+function bump(x,y,next){ const [tx,ty] = openSpot(x,y,you); toy.fly = {x:toy.x,y:toy.y,tx,ty,t:0,time:22,high:7,next}; }
 function chase(){
  const name = state.petName || "Your pet";
  sendPet(toy.x+(pet.x<toy.x?-7:7),toy.y,() => {
@@ -526,9 +525,15 @@ function chase(){
   pet.happy = ticks+170; pet.wait = ticks+300; say(name+" caught the yarn!",null,true);
  },true);
 }
-let last = 0;
+// 60 steps a second on every screen, even when a phone is saving battery and draws slower
+let last = 0, owed = 0, drawn = 0;
 function loop(now){
- if(now-last > 15){ last = now; ticks++; moveYou(); movePet(); moveToy(); SPOTS.toy.hit = toy.by||toy.fly ? [-9,-9,0,0] : [toy.x-7,toy.y-11,15,14]; SPOTS.toy.arrow = [toy.x,toy.y-18]; SPOTS.toy.stand = [toy.x+(toy.x>you.x?-9:9),toy.y]; if(ticks%2===0) drawRoom(); }
+ owed = Math.min(owed+now-last,100); last = now;
+ while(owed > 15){
+  owed -= 1000/60; ticks++; moveYou(); movePet(); moveToy();
+  SPOTS.toy.hit = toy.by||toy.fly ? [-9,-9,0,0] : [toy.x-7,toy.y-11,15,14]; SPOTS.toy.arrow = [toy.x,toy.y-18]; SPOTS.toy.stand = [toy.x+(toy.x>you.x?-9:9),toy.y];
+ }
+ if(ticks-drawn >= 2){ drawn = ticks; drawRoom(); }
  requestAnimationFrame(loop);
 }
 

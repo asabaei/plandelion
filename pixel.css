@@ -82,6 +82,9 @@ body[data-room=tiny-mint] #app .top, body[data-room=tiny-mono] #app .top { backg
 #app nav button.active:not(.brand, #x) { background: var(--selected); color: var(--selected-ink); }
 #app .profile { min-height: 46px; padding: 3px 12px; border: 0; border-radius: 0; background: var(--selected); box-shadow: var(--box); font: 500 18px/1 var(--pixel); }
 #app .profile:hover { background: var(--hover); }
+#app #musicButton { display: grid; place-items: center; min-width: 44px; min-height: 46px; padding: 6px; background: var(--selected); }
+#app #musicButton[hidden], #app .nav-short, #app .phone-tip { display: none; }
+#musicButton canvas { width: 26px; height: 24px; image-rendering: pixelated; }
 
 /* ---------- the hanging sign on each page ---------- */
 #main { padding-top: 40px; }
@@ -327,10 +330,6 @@ body[data-view=settings] #app .panel { margin: 0 auto; }
   #app nav button:not(.brand, #x) { margin: 0; padding: 8px 7px 9px; font-size: 16px; }
   #app nav button:not(.active, #x) { background: none; box-shadow: none; }
 }
-@media (max-width: 760px) {
-  #app nav { justify-content: space-between; margin: 0 -6px; padding: 4px; }
-  #app nav button:not(.brand, #x) { display: grid; justify-items: center; gap: 2px; padding: 5px 4px 6px; font-size: 13px; }
-}
 @media (min-width: 761px) and (max-width: 860px) {
   #app nav button:not(.brand, #x) { padding: 8px 5px 9px; font-size: 15px; }
   #app .brand { font-size: 21px; }
@@ -338,4 +337,101 @@ body[data-view=settings] #app .panel { margin: 0 auto; }
 /* narrow cards: picture on top, words under it */
 @media (min-width: 961px) and (max-width: 1240px) {
   #app .mini { flex-direction: column; text-align: center; gap: 4px; padding: 12px 8px 14px; }
+}
+
+/* ---------- phones ---------- */
+@media (max-width: 760px) {
+  /* the menu sits at the bottom, like an app */
+  #app .top { flex-wrap: nowrap; min-height: 0; height: 62px; padding: 6px 14px 14px; }
+  #app .brand { font-size: 22px; gap: 8px; margin-right: auto; }
+  #app .brand-icon { width: 38px; height: 40px; }
+  #app .profile { margin-left: 0; min-height: 38px; padding: 0 9px; font-size: 17px; }
+  #app .profile canvas { width: 26px; height: 34px; }
+  #app .profile #profileName { max-width: 62px; }
+  #app #musicButton:not(.brand, #x) { min-width: 38px; min-height: 38px; margin: 0; padding: 4px; }
+  #app nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; width: auto; margin: 0; gap: 0;
+    display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: visible;
+    padding: 7px 5px calc(6px + env(safe-area-inset-bottom)); background: var(--header); box-shadow: 0 -4px 0 var(--edge);
+  }
+  #app nav button:not(.brand, #x) { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 46px; margin: 0 2px; padding: 3px 0 4px; font-size: 13px; }
+  #app .nav-short { display: inline; }
+  #studyPill { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  #toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
+
+  #main { padding: 24px 14px 26px; }
+  .intro { gap: 14px; margin-bottom: 18px; }
+  body[data-view=focus] .intro { margin-bottom: 18px; }
+  .wood-sign { padding: 5px 24px 8px; }
+  .wood-sign::before, .wood-sign::after { height: 18px; }
+  .wood-sign::before { left: 22px; }
+  .wood-sign::after { right: 22px; }
+  #app .intro .wood-sign h1 { font-size: 25px; }
+  :is(#app, #modal) h2:not(.editorial-issue *) { font-size: 23px; }
+  #app .section-head h2 { font-size: 23px; }
+
+  /* a big room that goes edge to edge. tiny-bridge.js moves it with your character */
+  body[data-view=home] #app .period { display: none; }
+  #app .home-grid { gap: 24px; }
+  #app .room-window { margin: 0 -14px; box-shadow: 0 -4px 0 var(--edge), 0 4px 0 var(--edge); }
+  #app .room-window .window-bar { min-height: 38px; padding: 0 12px; }
+  #app .tiny-embedded-room {
+    --room-tall: max(clamp(300px, calc(100svh - 304px), 500px), calc(100vw * .771));
+    aspect-ratio: auto; height: var(--room-tall); overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none;
+  }
+  #app .tiny-embedded-room::-webkit-scrollbar { display: none; }
+  #app .tiny-embedded-room.hold { overflow: hidden; }
+  #app .tiny-embedded-room iframe { width: calc(var(--room-tall) * 192 / 148); height: 100%; }
+  #app .expanded-room .tiny-embedded-room { --room-tall: max(calc(100svh - 160px), calc(100vw * .771)); }
+  #app .expanded-room { margin: 0; }
+  #app .room-toolbar-main { padding: 8px 10px 2px; }
+  #app .room-toolbar-buttons { display: grid; grid-template-columns: repeat(4, auto); gap: 6px; }
+  #app .room-toolbar-buttons button:not(.brand, #x) { padding: 7px 4px 9px; font-size: 16px; }
+  #app .room-window .room-footer span { display: none; }
+  #app .room-window .room-footer .phone-tip { display: block; }
+  #app .lower { display: none; }        /* these three are already in the menu */
+
+  /* less stuff around everything else */
+  #app .desk-top { margin: 0 -14px; padding: 18px 14px 28px 20px; box-shadow: 0 -4px 0 var(--edge), 0 4px 0 var(--edge), inset 0 -12px 0 var(--desk-line); }
+  #app .paper-planner { padding: 16px 12px 16px 36px; background: linear-gradient(90deg, transparent 25px, #e39a9a 25px 28px, transparent 28px), var(--paper); }
+  #app .desk-tabs { margin-bottom: 12px; }
+  #app .planner-heading { float: right; margin: 0; }
+  #app .planner-heading h2 { display: none; }
+  #app .planner-heading button:not(.brand, #x) { font-size: 15px; padding: 8px 6px 10px; }
+  #app .planner-date-bar { flex-wrap: nowrap; gap: 5px; }
+  #app .planner-date-text { flex: 1 1 0; order: 0; justify-content: center; text-align: center; }
+  #app .planner-date-text strong { font-size: 18px; }
+  #app .planner-date-text input { display: none; }
+  #app .paper-planner .planner-tabs { display: inline-flex; flex-wrap: nowrap; gap: 3px; width: max-content; }
+  #app .planner-tabs button:not(.brand, #x) { font-size: 15px; padding: 8px 5px 10px; }
+  #app .desk-tabs button:not(.brand, #x) { font-size: 16px; padding: 7px 10px 9px; }
+  .garden-bar { gap: 8px; margin-bottom: 20px; }
+  .garden-bar > span { display: none; }
+  .garden-filters { gap: 5px; margin-right: auto; }
+  .garden-bar button:not(#x), .vision-toolbar button:not(#x) { white-space: nowrap; }
+  #app .garden-bar button:not(.brand, #x) { font-size: 15px; padding: 8px 7px 10px; }
+  #app .vision-toolbar { gap: 10px; margin-bottom: 12px; }
+  #app .vision-toolbar-main { gap: 8px; }
+  #app .vision-toolbar .scope-switch, #app .vision-actions { gap: 5px; flex-wrap: nowrap; }
+  #app .vision-toolbar button:not(.brand, #x) { font-size: 14px; padding: 0 6px 2px; }
+  #app .vision-count { display: none; }
+  #app .focus-window .window-bar { display: none; }
+  #app .focus-layout { gap: 24px; }
+  #app .panel { padding: 16px 14px; }
+  #app > footer { padding-top: 12px; padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  #app .plot-buttons button:not(.brand, #x) { font-size: 15px; padding: 8px 8px 10px; }
+}
+@media (max-width: 370px) {
+  #app .top { padding-left: 10px; padding-right: 10px; gap: 7px; }
+  #app .brand { font-size: 19px; }
+  #app .profile #profileName { max-width: 46px; }
+}
+@media (max-width: 370px) { #app nav button:not(.brand, #x) { font-size: 12px; } }
+/* long names get cut short so the menu always fits, even with the ♪ button */
+@media (min-width: 761px) and (max-width: 1420px) {
+  #app .profile #profileName { max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (min-width: 761px) and (max-width: 1000px) {
+  #app .brand span { display: none; }
+  #app .profile #profileName { max-width: 70px; }
 }

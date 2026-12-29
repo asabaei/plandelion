@@ -68,3 +68,7 @@ main{width:100%;height:100%;margin:0;display:grid;place-items:center}
  #panel .settings-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
  #panel[data-page=hello] .meet canvas{width:40px}
 }
+
+/* On phones only part of the room shows at a time, so the cards stay inside that part */
+body.peek #panel[data-page]{top:6px;bottom:auto;left:calc(var(--seen-left) + 6px);right:auto;width:calc(var(--seen-width) - 12px);max-height:calc(100% - 12px);transform:none}
+body.peek #talk{left:calc(var(--seen-left) + 8px);right:auto;width:calc(var(--seen-width) - 16px);max-width:none}
