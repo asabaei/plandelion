@@ -106,3 +106,9 @@ body.peek #scope{width:min(calc(var(--seen-width) - 126px),calc(100vh - 124px))}
 @media(prefers-reduced-motion:reduce){.record-list svg{animation:none!important}}
 body.peek .record-list{grid-template-columns:1fr 1fr}
 body.peek #panel[data-page=music] button:not(#closePanel){min-height:40px;font-size:14px}
+
+/* Grab a little window by its top bar to move it. The lines show where to grab. */
+#panel:not([data-page=hello]) .top{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+#panel.dragging .top{cursor:grabbing}
+#panel:not([data-page=hello]) .top h2{flex:1;display:flex;align-items:center;gap:10px}
+#panel:not([data-page=hello]) .top h2::after{content:"";flex:1;height:10px;background:repeating-linear-gradient(var(--c1) 0 2px,transparent 2px 4px)}

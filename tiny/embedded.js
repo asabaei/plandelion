@@ -82,17 +82,44 @@
  openPanel=function(name){
    const target={desk:"desk",board:"vision",books:"books",clock:"focus"}[name];
    if(target){clearTimeout(hideTalk);clearInterval(typing);$("talk").classList.remove("show");bridge.navigate(target);return}
-   return originalPanel(name);
+   originalPanel(name);placePanel();
  };
  function fitEmbedded(){
    const avail=Math.min(innerWidth/W,innerHeight/H);
    if(!Number.isFinite(avail)||avail<=0)return;
    const px=avail;   // fill the whole window, so there's never a frame around the room
    canvas.style.width=W*px+"px";canvas.style.height=H*px+"px";
-   $("stage").style.setProperty("--px",px+"px");
+   $("stage").style.setProperty("--px",px+"px");placePanel();
  }
  addEventListener("resize",fitEmbedded);
  document.fonts?.ready.then(fitEmbedded);
+ // ---- drag the little windows around by their top bar ----
+ // bridge.panelSpots remembers where you left each one. without a spot, it opens in its usual place
+ const panel=$("panel"),bar=panel.querySelector(".top");
+ let drag=null;
+ function placePanel(){
+   const spot=bridge.panelSpots[openName];
+   if(!spot||panel.hidden){panel.removeAttribute("style");return}
+   const stage=$("stage"),peek=document.body.classList.contains("peek"),edge=4;       // phones only see part of the room
+   const from=peek?parseFloat(stage.style.getPropertyValue("--seen-left")):0,wide=peek?parseFloat(stage.style.getPropertyValue("--seen-width")):stage.clientWidth;
+   const x=Math.max(edge,Math.min(spot.x,wide-panel.offsetWidth-edge)),y=Math.max(edge,Math.min(spot.y,stage.clientHeight-panel.offsetHeight-edge));
+   Object.assign(panel.style,{left:from+x+"px",top:y+"px",right:"auto",bottom:"auto",transform:"none"});
+   return {x,y};
+ }
+ bar.addEventListener("pointerdown",e=>{
+   if(e.button||openName==="hello"||e.target.closest("button"))return;
+   const peek=document.body.classList.contains("peek"),from=peek?parseFloat($("stage").style.getPropertyValue("--seen-left")):0;
+   const box=panel.getBoundingClientRect(),stage=$("stage").getBoundingClientRect();
+   drag={name:openName,x:box.left-stage.left-from-e.clientX,y:box.top-stage.top-e.clientY};
+   bar.setPointerCapture(e.pointerId);panel.classList.add("dragging");e.preventDefault();
+ });
+ bar.addEventListener("pointermove",e=>{
+   if(!drag||drag.name!==openName)return;
+   bridge.panelSpots[openName]={x:drag.x+e.clientX,y:drag.y+e.clientY};
+   bridge.panelSpots[openName]=placePanel();
+ });
+ for(const done of ["pointerup","pointercancel"])bar.addEventListener(done,()=>{drag=null;panel.classList.remove("dragging")});
+ new ResizeObserver(()=>{if(!panel.hidden)placePanel()}).observe(panel);              // some pages are taller, so keep it inside the room
  const snapshot=()=>({you:{x:you.x,y:you.y,dir:you.dir,sitting:you.sitting},pets:pets.map(p=>({id:p.id,x:p.x,y:p.y,dir:p.dir,sleeping:p.sleeping,nap:NAP_SPOTS.indexOf(p.nap)})),toys:Object.fromEntries(Object.entries(toys).map(([n,t])=>[n,{x:t.x,y:t.y}]))});
  const restore=memory=>{
    if(!memory)return;
@@ -132,7 +159,7 @@
  const where=()=>({x:you.x,moving:you.moving,panel:panelOpen()});
  const look=(left,width,all)=>{
    document.body.classList.toggle("peek",width<all-2);
-   $("stage").style.setProperty("--seen-left",left+"px");$("stage").style.setProperty("--seen-width",width+"px");
+   $("stage").style.setProperty("--seen-left",left+"px");$("stage").style.setProperty("--seen-width",width+"px");placePanel();
  };
  window.TinyElsewhereRoom={visit,openPanel,refresh,snapshot,setMusic,where,look,showTips};
  sendSettings();if(!state.met || !model.memory) welcomeRoom();bridge.ready();

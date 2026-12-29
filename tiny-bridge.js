@@ -32,6 +32,7 @@ const LittleRoomBridge={
    tinyPortrait(portrait);
  },
  musicOn:()=>musicOn,
+ panelSpots:{},                                                   // where you dragged the little windows in the room
  songs:()=>SONGS.map(([key,name,color])=>({key,name,color,picked:key===pickedSong()})),
  playSong:key=>playSong(key),
  toggleMusic(){if(musicOn){stopMusic();return true}return startMusic()},
