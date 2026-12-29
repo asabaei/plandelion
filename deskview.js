@@ -37,7 +37,7 @@ const DeskView = (() => {
     lightRed: ["#ff6b64", 2, 1], lightGreen: ["#7fdc84", 3, 1], lightBlue: ["#6fb2ff", 2, 1], bulb: ["#ffe27c", 3, 1],
     // these change with your room colors and your pet
     wall: ["#fff", 2], dots: ["#fff", 3], trim: ["#fff", 1], trimHi: ["#fff", 3], curtain: ["#fff", 3], curtainLine: ["#fff", 2], soft: ["#fff", 1],
-    fur: ["#fff", 3], fur2: ["#fff", 1], ear: ["#f2a0a0", 2], nose: ["#e78088", 1], dogNose: ["#3a2436", 0]
+    fur: ["#fff", 3], fur2: ["#fff", 1], fur3: ["#fff", 1], furLight: ["#fff", 3], ear: ["#f2a0a0", 2], nose: ["#e78088", 1], dogNose: ["#3a2436", 0]
   };
   const names = Object.keys(COLORS), C = {};
   names.forEach((n, i) => C[n] = i);
@@ -85,10 +85,6 @@ const DeskView = (() => {
     ".ooocccccccoooccccoooooccccco.",
     "occcooooooocccoccccoccccoccco.",
     ".ooooooooooooooooooooooooooo.."];
-  const COATS = {
-    cat: { orange: ["#f0a052", "#c86d2d"], grey: ["#b1b7c4", "#7f8798"], black: ["#57505f", "#3f3947"], white: ["#fff6ea", "#e6d2bd"], calico: ["#fff6ea", "#df8742"], brown: ["#b58763", "#7c5338"] },
-    dog: { golden: ["#e8b267", "#b9793f"], brown: ["#a8754d", "#70452d"], black: ["#57505f", "#39333f"], white: ["#fff6ea", "#80563a"], grey: ["#b1b7c4", "#767e90"] }
-  };
   const LEAF_BIG = ["..oo.......", ".oggoo.oo..", "oggggooggo.", ".oogGgggGgo", "...ooGoGggg", "......o.ooo"];
   const LEAF_SMALL = [".oo....", "oggooo.", ".ogGggo", "..oooGg"];
   const SPROUT = [".ooo..ooo.", "ogggooggGo", ".oggggGGo.", "..oogGoo.."];
@@ -217,9 +213,9 @@ const DeskView = (() => {
   }
   function drawPet(o, t) {
     if (!o.pet) return;
-    const cat = o.pet.kind === "cat", rows = cat ? CAT : DOG, x = cat ? 112 : 106, breath = !o.still && Math.floor(t / 1300) % 2;
+    const cat = o.pet.kind === "cat", rows = coatRows(o.pet.kind, o.pet.coat, "desk", cat ? CAT : DOG), x = cat ? 112 : 106, breath = !o.still && Math.floor(t / 1300) % 2;
     marking = Math.hypot(x + 12 - LAMP[0], 62 - LAMP[1]) < 52 && o.lamp ? 1 : 3;
-    const colors = { o: C.line, c: C.fur, C: C.fur2, d: C.fur2, p: C.ear, n: cat ? C.nose : C.dogNose }, y = SILL - rows.length;
+    const colors = { o: C.line, c: C.fur, C: C.fur2, d: C.fur2, x: C.fur3, w: C.furLight, p: C.ear, n: cat ? C.nose : C.dogNose }, y = SILL - rows.length;
     // breathing: the back goes up one pixel, the face stays still
     if (breath) art(rows.slice(0, 4).map(r => ".".repeat(16) + r.slice(16)), x, y - 1, colors);
     art(rows, x, y, colors);
@@ -291,7 +287,10 @@ const DeskView = (() => {
   function show(canvas, o, wide = W, tall = H) {
     const theme = THEMES[o.theme] || THEMES.rose, out = picture.data;
     if (!theme.retro) for (const k in theme) COLORS[k][0] = theme[k];
-    if (o.pet) { const [a, b] = COATS[o.pet.kind][o.pet.coat] || Object.values(COATS[o.pet.kind])[0]; COLORS.fur[0] = a; COLORS.fur2[0] = b; }
+    if (o.pet) {
+      const [main, second, third, light] = coatColors(o.pet.kind, o.pet.coat);
+      COLORS.fur[0] = main; COLORS.fur2[0] = second; COLORS.fur3[0] = third; COLORS.furLight[0] = light;
+    }
     const paint = names.map(n => toRgb(COLORS[n][0])), retro = theme.retro?.map(toRgb), night = o.light === "night", dusk = o.light === "golden";
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x, n = grid[i];

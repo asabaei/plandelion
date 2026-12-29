@@ -72,7 +72,7 @@ const SIDE_HOLD = ["......otoo",".......ottss","........oooo"];
 const SIDE_LEGS = [["......ollo","......offfo","......ooooo"],["....ollollo","...offo.offo","...ooo..oooo"]];
 
 const PETS = {
- cat:{stand:["..o......o...o",".oco....oco.oco",".oco....occccco","..oco..occceceo","..ocooooccccnco","..occcccccccco","...occCccCccco","...occcccccco","...ocoo..ocoo","...oooo..oooo"],
+ cat:{stand:["..o......o...o",".oco....oco.oco",".oco....occccco","..oco..occceceo","..ocooooccccnco","..occcccccccco","...occccccccco","...occcccccco","...ocoo..ocoo","...oooo..oooo"],
       legs:["..oco.oo.oco.oo","..oo..oo.oo..oo"]},
  dog:{stand:["",".o.......ooooo","oco.....oddccco","oco....ooddceco",".oco..occddcccoo",".ocooooccoocccco","..occcccccccoo","..occcccccco","..ocoo..ocoo","..oooo..oooo"],
       legs:[".oco.oo.oco.oo",".oo..oo.oo..oo"]},
@@ -130,10 +130,6 @@ function personArt(look, dir, frame, pose = {}){
  return art;
 }
 // pet coats: [name, fur, markings]
-const COATS = {
- cat:{orange:["Orange","#f0a052","#c86d2d"],grey:["Grey","#b1b7c4","#7f8798"],black:["Black","#57505f","#3f3947"],white:["White","#fff6ea","#e6d2bd"],calico:["Calico","#fff6ea","#df8742"],brown:["Brown","#b58763","#7c5338"]},
- dog:{golden:["Golden","#e8b267","#b9793f"],brown:["Brown","#a8754d","#70452d"],black:["Black","#57505f","#39333f"],white:["Spotted ear","#fff6ea","#80563a"],grey:["Grey","#b1b7c4","#767e90"]}
-};
 
 // one design per month for the journal books: [cover, trim, picture color, 7 x 7 picture]
 const BOOKS = [

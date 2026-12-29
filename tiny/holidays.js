@@ -105,7 +105,7 @@ function drawCake(){
  });
 }
 function blowCandles(){
- cake.out = ticks+900; cake.confetti = ticks+300; pet.happy = ticks+170;
+ cake.out = ticks+900; cake.confetti = ticks+300; pets.forEach(p => p.happy = ticks+170);
  say("Happy birthday"+(state.name?", "+state.name:"")+"! I made a wish.",null,true);
 }
 function drawConfetti(){

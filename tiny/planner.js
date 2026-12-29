@@ -2,10 +2,10 @@
 const KEY = "tiny-elsewhere", $ = id => document.getElementById(id);
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const START = {name:"",theme:"rose",time:"auto",weather:"clear",labels:"all",lights:true,rug:"flowers",corner:"guitar",drink:"tea",season:"auto",birthMonth:0,birthDay:0,met:false,lamp:true,pet:"cat",coat:"orange",petName:"Mochi",
- look:{hair:"long",hairColor:"#6b4130",skin:"#fbd6b5",outfit:"overalls",topColor:"#fff1d6",bottomColor:"#5d7fb0"},tasks:[],goals:[],pins:[],journal:{},draft:{}};
+ look:{hair:"long",hairColor:"#6b4130",skin:"#fbd6b5",outfit:"overalls",topColor:"#fff1d6",bottomColor:"#5d7fb0"},artwork:-1,portrait:null,tried:{},tasks:[],goals:[],pins:[],journal:{},draft:{}};
 let state = structuredClone(START), canSave = true;
 try{ load(JSON.parse(localStorage.getItem(KEY)) || {}); }catch{}
-function load(saved){ state = {...structuredClone(START),...saved,look:{...START.look,...saved.look}}; for(const k of ["hairColor","skin","topColor","bottomColor"]) if(!/^#[0-9a-f]{6}$/i.test(state.look[k])) state.look[k] = START.look[k]; if(!HAIR[state.look.hair]) state.look.hair = "long"; if(!CLOTHES[state.look.outfit]) state.look.outfit = "overalls"; }
+function load(saved){ state = {...structuredClone(START),...saved,look:{...START.look,...saved.look}}; for(const k of ["hairColor","skin","topColor","bottomColor"]) if(!/^#[0-9a-f]{6}$/i.test(state.look[k])) state.look[k] = START.look[k]; if(!HAIR[state.look.hair]) state.look.hair = "long"; if(!CLOTHES[state.look.outfit]) state.look.outfit = "overalls"; state.pets = cleanPets(Array.isArray(saved.pets) ? saved.pets : petsFromOldSave(state)); state.portrait = cleanPortrait(state.portrait); state.tried = cleanTried(state.tried); if(!PAINTINGS[state.artwork]) state.artwork = PAINTINGS[saved.painting] && saved.painting ? saved.painting : -1; }
 function save(){ try{ localStorage.setItem(KEY,JSON.stringify(state)); return true; }catch{ if(canSave) say("I can't save right now. Storage may be full or turned off."); canSave = false; return false; } }
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -26,15 +26,16 @@ function say(text, then, top){             // top = show the box at the top, so 
 
 // ---- going places ----
 function visit(name){
- closePanel(); mark(name);
- if(you.holding === "toy"){ you.holding = null; toy.by = null; [toy.x,toy.y] = openSpot(you.x+12,you.y,you); pet.wait = ticks+200; }   // put the toy down first
+ closePanel(); mark(name); tried(name); tipsUntil = 0;
+ if(you.holding === "toy")dropToy();   // put the toy down first
  if(name === "me") return openPanel("me");
  canvas.focus({preventScroll:true});
  if(name === "mug" && you.sitting) return drink();
- const [x,y] = SPOTS[name].stand;
+ const [x,y] = name === "corner" ? CORNER_STAND[state.corner] : SPOTS[name].stand;
  walkTo(x,y,() => {
+  if(name === "corner") return useCorner();
   if(name === "mug"){ you.dir = "right"; return drink(); }
-  if(name === "toy") return pickUpToy();
+  if(isToy(name)) return pickUpToy(toys[name]);
   if(name === "cake"){ you.dir = "right"; return blowCandles(); }
   you.dir = "back";
   if(name === "chair"){ you.sitting = true; you.dir = "front"; return say("Ahh. Comfy."); }
@@ -43,13 +44,10 @@ function visit(name){
   const lines = {desk:"Let's see what today looks like...",board:"All the things I'm dreaming about.",books:"Which month should I open?",window:"What's it like outside?",clock:"Time for a little focus."};
   say(lines[name], () => openPanel(name));
  });
+ if(name === "corner" && state.corner === "easel") freshCanvas();       // it's already blank by the time you get there
 }
 function drink(){
  mark(null); you.holding = "mug"; you.sipUntil = ticks+520; if(!you.sitting) you.dir = "front";
-}
-function petThePet(){
- you.sitting = false; you.dir = pet.x > you.x ? "right" : "left"; pet.dir = you.dir === "right" ? "left" : "right"; pet.happy = ticks+160; pet.wait = ticks+240; pet.path = null; pet.after = null; if(toy.by === "pet"){ toy.by = null; toy.x = pet.x; toy.y = pet.y; } pet.moving = false;
- say((state.petName||"Your pet")+(state.pet === "cat" ? " is purring." : " is wagging like crazy."));
 }
 const mark = name => document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.spot === name));
 const panelOpen = () => !$("panel").hidden;
@@ -64,7 +62,7 @@ function closePanel(){
   state.met = true; state.name = state.name.trim(); save(); checkHolidays();
   say(isOn("birthday") ? greeting() : state.name ? "Nice to meet you, "+state.name+"! Click a wooden sign to look around." : "Welcome home! Click a wooden sign to look around.");
  }
- openName = null; openBook = null; mark(null); you.dir = "front"; keys.clear(); canvas.focus({preventScroll:true}); }
+ openName = null; openBook = null; mark(null); if(doing) stopDoing(); you.dir = "front"; keys.clear(); canvas.focus({preventScroll:true}); }
 $("closePanel").onclick = closePanel;
 $("tabs").onclick = e => { const b = e.target.closest("button"); if(b) visit(b.dataset.spot); };
 
@@ -81,12 +79,13 @@ const addForm = (kind,hint) => `<form class="row tight" data-add="${kind}"><inpu
 
 const birthdayPicker = () => `<div class="row"><select id="birth-month" data-birth="birthMonth" aria-label="Birthday month"><option value="0">Month</option>${MONTHS.map((m,i) => `<option value="${i+1}" ${state.birthMonth===i+1?"selected":""}>${m}</option>`).join("")}</select><select id="birth-day" data-birth="birthDay" aria-label="Birthday day"><option value="0">Day</option>${Array.from({length:new Date(2024,state.birthMonth||1,0).getDate()},(_,i) => `<option ${state.birthDay===i+1?"selected":""}>${i+1}</option>`).join("")}</select></div>`;
 const PAGES = {
+ telescope:telescopePage,
  // the card people see the first time they open the room
  hello(){
-  return ["Welcome to your tiny room!",`<form id="helloForm"><div class="row meet"><canvas id="mirror" width="24" height="26" role="img" aria-label="Your character"></canvas><canvas id="petPicture" width="24" height="26" role="img" aria-label="Your pet"></canvas></div>
+  return ["Welcome to your tiny room!",`<form id="helloForm"><div class="row meet"><canvas id="mirror" width="24" height="26" role="img" aria-label="Your character"></canvas>${state.pets.map(p => `<canvas width="18" height="26" data-pet-face="${p.id}" role="img" aria-label="Your ${p.kind}"></canvas>`).join("")}</div>
   <label>What's your name?<input type="text" id="my-name" data-text="name" maxlength="20" autocomplete="off" placeholder="Type your name" value="${esc(state.name)}"></label>
-  <h3>Who lives with you?</h3>${pick("pet",[["cat","A cat"],["dog","A dog"],["none","Just me"]],state.pet)}
-  ${state.pet==="none"?"":`<label>What's your ${state.pet}'s name?<input type="text" id="pet-name" data-text="petName" maxlength="20" autocomplete="off" value="${esc(state.petName)}"></label>`}
+  ${state.pets.length > 1 ? `<p class="event-note">All your pets are here too! You can change them in Customize.</p>` : `<h3>Who lives with you?</h3><div class="row">${[["cat","A cat"],["dog","A dog"],["none","Just me"]].map(([v,t]) => `<button type="button" data-hello-pet="${v}" aria-pressed="${state.pet===v}">${t}</button>`).join("")}</div>
+  ${state.pets.length ? `<label>What's your ${state.pet}'s name?<input type="text" id="pet-name" data-pet-name="${state.pets[0].id}" maxlength="20" autocomplete="off" value="${esc(state.pets[0].name)}"></label>` : ""}<p class="event-note">You can have up to five pets. Add more in Customize.</p>`}
   <h3>When's your birthday?</h3>${birthdayPicker()}
   <button type="submit" class="go">Come on in</button></form>`];
  },
@@ -112,7 +111,7 @@ const PAGES = {
  },
  window(){ return ["Out the window",`<h3>Time</h3>${pick("time",[["auto","Real time"],["day","Day"],["sunset","Sunset"],["night","Night"]],state.time)}<h3>Weather</h3>${pick("weather",[["clear","Clear"],["rain","Rain"],["snow","Snow"],["petals","Petals"]],state.weather)}<p>It gets dark in here at night, so try the lamp.</p>`]; },
  me(){
-  const l = state.look, coats = Object.entries(COATS[state.pet]||{}).map(([k,c]) => [k,c[0]]);
+  const l = state.look;
   return ["Make it mine",`<div class="look"><canvas id="mirror" width="24" height="26" role="img" aria-label="Your character"></canvas><div>
   <h3>Hair</h3>${pick("look.hair",[["long","Long"],["bob","Bob"],["buns","Buns"],["short","Short"]],l.hair)}${swatches("look.hairColor",HAIR_COLORS)}
   <h3>Skin</h3>${swatches("look.skin",SKIN)}</div></div>
@@ -126,9 +125,8 @@ const PAGES = {
   <h3>In my mug</h3>${pick("drink",[["tea","Tea"],["coffee","Coffee"],["cocoa","Hot cocoa"]],state.drink)}
   <h3>String lights</h3>${pick("lights",[[true,"On"],[false,"Off"]],state.lights)}
   <h3>Signs</h3>${pick("labels",[["all","Always show"],["near","Only when close"]],state.labels)}
-  <h3>Pet</h3>${pick("pet",[["cat","Cat"],["dog","Dog"],["none","None"]],state.pet)}${coats.length?pick("coat",coats,COATS[state.pet][state.coat]?state.coat:coats[0][0]):""}
+  ${petSettings()}
   <label>Your name<input type="text" id="my-name" data-text="name" maxlength="20" value="${esc(state.name)}"></label>
-  <label>Pet's name<input type="text" id="pet-name" data-text="petName" maxlength="20" value="${esc(state.petName)}"></label>
   <div class="row"><button data-hello>See the welcome card again</button></div>
   <details><summary>Back up or move my stuff</summary><p>Everything is saved only in this browser. Copy this text somewhere safe, or paste an old copy and press Load.</p><textarea id="backup" rows="4" aria-label="Backup text"></textarea><div class="row"><button data-backup="copy">Copy my backup</button><button data-backup="load">Load</button></div><p id="backupNote" role="status"></p></details>`];
  }
@@ -139,7 +137,7 @@ function render(){
  $("panelTitle").textContent = title; body.innerHTML = html; body.scrollTop = top;
  body.querySelectorAll("[data-photo]").forEach(c => pixelPhoto(c, state.pins.find(p => p.id === c.dataset.photo).photo));
  body.querySelectorAll("[data-spine]").forEach(drawSpine);
- drawMirror();
+ drawMirror(); if(openName === "telescope") openScope();
 }
 // a book spine: cover, gold trim, the month's picture and its name
 function drawSpine(c){
@@ -160,13 +158,8 @@ function drawSpine(c){
  for(const ch of word){ const bits = LETTERS[ch], n = bits.length/5; for(let k=0;k<bits.length;k++) if(bits[k]==="1") box(px+k%n,25+(k/n|0),1,1,ink); px += n+1; }
  if(c.dataset.wrote){ box(15,54,4,12,ink); box(16,54,2,11,use("#e2506a",3)); }
 }
-function drawPetPicture(){
- const c = $("petPicture"); if(!c) return;
- const x = c.getContext("2d"), colors = {o:C.line,e:C.line,n:C.nose,c:C.fur,C:C.fur2,d:C.fur2}; x.clearRect(0,0,24,26); c.hidden = state.pet === "none";
- if(state.pet !== "none") PETS[state.pet].stand.forEach((row,y) => [...row].forEach((ch,i) => { if(colors[ch] !== undefined){ const [hex,shade] = COLORS[names[colors[ch]]]; x.fillStyle = theme.retro ? theme.ui[shade] : hex; x.fillRect(19-i,y+14,1,1); } }));
-}
 function drawMirror(){
- drawPetPicture();
+ drawPetFaces();
  const c = $("mirror"); if(!c) return;
  const m = c.getContext("2d"), colors = personColors(); m.clearRect(0,0,24,26);
  personArt(state.look,"front",0).forEach((row,y) => [...row].forEach((ch,x) => { if(colors[ch] !== undefined){ const [hex,shade] = COLORS[names[colors[ch]]]; m.fillStyle = theme.retro ? theme.ui[shade] : hex; m.fillRect(x+2,y+2,1,1); } }));

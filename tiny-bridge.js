@@ -17,7 +17,7 @@ function tinyRoomVisit(spot){
  const api=tinyRoomAPI();
  if(!api){tinyPendingSpot=spot;return}
  tinyPendingSpot=null;
- if(spot==="me")api.openPanel("me");else api.visit(spot);
+ if(spot==="me")api.openPanel("me");else if(spot==="tips")api.showTips();else api.visit(spot);
 }
 function rememberTinyRoom(){const api=tinyRoomAPI();if(api)tinyRoomMemory=api.snapshot()}
 const LittleRoomBridge={
@@ -34,6 +34,8 @@ const LittleRoomBridge={
  musicOn:()=>musicOn,
  toggleMusic(){if(musicOn){stopMusic();return true}return startMusic()},
  wakeAudio(){getAudio()},
+ playGuitar:()=>playGuitar(),
+ stopGuitar(){stopGuitar()},
  ready(){startCamera();if(tinyPendingSpot)tinyRoomVisit(tinyPendingSpot);else drawTinyProfile()},
  navigate(target){if(["desk","vision","books","focus"].includes(target))go(target)}
 };

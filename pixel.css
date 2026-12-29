@@ -385,8 +385,8 @@ body[data-view=settings] #app .panel { margin: 0 auto; }
   #app .expanded-room .tiny-embedded-room { --room-tall: max(calc(100svh - 160px), calc(100vw * .771)); }
   #app .expanded-room { margin: 0; }
   #app .room-toolbar-main { padding: 8px 10px 2px; }
-  #app .room-toolbar-buttons { display: grid; grid-template-columns: repeat(4, auto); gap: 6px; }
-  #app .room-toolbar-buttons button:not(.brand, #x) { padding: 7px 4px 9px; font-size: 16px; }
+  #app .room-toolbar-buttons { display: grid; grid-template-columns: repeat(5, auto); gap: 5px; }
+  #app .room-toolbar-buttons button:not(.brand, #x) { padding: 7px 4px 9px; font-size: 16px; min-width: 0; }
   #app .room-window .room-footer span { display: none; }
   #app .room-window .room-footer .phone-tip { display: block; }
   #app .lower { display: none; }        /* these three are already in the menu */
@@ -426,7 +426,10 @@ body[data-view=settings] #app .panel { margin: 0 auto; }
   #app .brand { font-size: 19px; }
   #app .profile #profileName { max-width: 46px; }
 }
-@media (max-width: 370px) { #app nav button:not(.brand, #x) { font-size: 12px; } }
+@media (max-width: 370px) {
+  #app nav button:not(.brand, #x) { font-size: 12px; }
+  #app .room-toolbar-buttons button:not(.brand, #x) { font-size: 14px; padding: 8px 3px 10px; }
+}
 /* long names get cut short so the menu always fits, even with the ♪ button */
 @media (min-width: 761px) and (max-width: 1420px) {
   #app .profile #profileName { max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

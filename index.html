@@ -10,7 +10,7 @@
 <!-- Silkscreen is only used for numbers: in Pixelify Sans a 5 looks like an S -->
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen&text=0123456789&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=23">
-<link rel="stylesheet" href="pixel.css?v=4">
+<link rel="stylesheet" href="pixel.css?v=5">
 </head><body>
 <div id="app">
 <header class="top"><button class="brand" data-view="home"><canvas id="brandIcon" class="brand-icon" width="19" height="20" aria-hidden="true"></canvas><span>Plandelion</span></button><nav id="nav" aria-label="Main navigation"><button data-view="home"><span class="nav-icon nav-icon-home" aria-hidden="true"></span><span>Home</span></button><button data-view="desk"><span class="nav-icon nav-icon-desk" aria-hidden="true"></span><span>Desk</span></button><button data-view="focus"><span class="nav-icon nav-icon-focus" aria-hidden="true"></span><span>Focus</span></button><button data-view="goals"><span class="nav-icon nav-icon-goals" aria-hidden="true"></span><span>Goals</span></button><button data-view="vision"><span class="nav-icon nav-icon-vision" aria-hidden="true"></span><span>Vision<span class="nav-extra"> board</span></span></button><button data-view="journal"><span class="nav-icon nav-icon-journal" aria-hidden="true"></span><span>Journal</span></button><button data-view="books"><span class="nav-icon nav-icon-books" aria-hidden="true"></span><span>Book<span class="nav-extra">shelf</span><span class="nav-short">s</span></span></button></nav><button id="musicButton" aria-label="Turn the music off" title="Turn the music off" hidden><canvas width="13" height="12"></canvas></button><button class="profile" data-view="custom"><canvas id="profileSprite" width="40" height="52" style="visibility:hidden"></canvas><span id="profileName">Me</span><span class="chev">⌄</span></button></header>
@@ -20,16 +20,17 @@
 <dialog id="modal"><div id="modalContent"></div></dialog>
 <button id="studyPill" data-view="focus" hidden><span class="nav-icon nav-icon-focus" aria-hidden="true"></span><span id="studyPillText"></span></button>
 <div id="toast" role="status"></div>
-<script src="room.js?v=28"></script>
+<script src="room.js?v=36"></script>
 <script src="sprites.js?v=23"></script>
 <script src="board.js?v=7"></script>
 <script src="planner.js?v=24"></script>
 <script src="journal.js?v=20"></script>
-<script src="tiny-bridge.js?v=22"></script>
+<script src="tiny-bridge.js?v=24"></script>
 <script src="bookshelf.js?v=15"></script>
-<script src="deskview.js?v=3"></script>
+<script src="tiny/coats.js?v=3"></script>
+<script src="deskview.js?v=4"></script>
 <script src="focus.js?v=6"></script>
-<script src="music.js?v=1"></script>
+<script src="music.js?v=2"></script>
 <script src="goals.js?v=2"></script>
-<script src="app.js?v=30"></script>
+<script src="app.js?v=31"></script>
 </body></html>

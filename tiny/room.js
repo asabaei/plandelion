@@ -35,8 +35,15 @@ const COLORS = {
  blush:["#f29a8c",2], mouth:["#b04e4c",1], heart:["#e2506a",1], nose:["#e78088",1],
  // these ones change with your theme and your look
  wall:["#fff",2], dots:["#fff",3], trim:["#fff",1], trimHi:["#fff",3], rug:["#fff",2], rugEdge:["#fff",1], rugLine:["#fff",3], curtain:["#fff",3], curtainLine:["#fff",2], chair:["#fff",2], chairHi:["#fff",3], chairDk:["#fff",1],
- skin:["#fff",3], hair:["#fff",1], hairHi:["#fff",2], topC:["#fff",3], bottomC:["#fff",1], fur:["#fff",3], fur2:["#fff",1]
+ skin:["#fff",3], hair:["#fff",1], hairHi:["#fff",2], topC:["#fff",3], bottomC:["#fff",1],
+ yarn:["#38a3a5",2], yarnHi:["#9be3da",3], yarnDk:["#1f6675",1],
+ tennis:["#cfe04f",3], tennisHi:["#f1f8a4",3], tennisDk:["#9db238",1], tagInk:["#3a2436",0,1]
 };
+// every pet has its own fur colors. Art is the pet in the painting, and Roof is the cat outside
+const FUR = ["coat","mark","third","light","eye"];
+for(const n of ["Art","Roof",0,1,2,3,4]) for(const f of FUR) COLORS[f+n] = ["#fff",3];
+COLORS.glintArt = ["#fff",3];
+
 const C = {}, names = Object.keys(COLORS); names.forEach((n,i) => C[n] = i);   // C.wall is the number for the wall color
 const canvas = document.getElementById("room"), ctx = canvas.getContext("2d");
 const grid = new Uint8Array(W*H), picture = ctx.createImageData(W,H);
@@ -46,14 +53,18 @@ const mix = (h,k,to) => "#"+toRgb(h).map(v => Math.round(v+(to-v)*k).toString(16
 const bright = h => { const [r,g,b] = toRgb(h); return (r*.3+g*.59+b*.11)/255; };
 const shadeOf = (h,low,high) => Math.max(low,Math.min(high,Math.round(bright(h)*3.4-.3)));
 let theme = THEMES.rose, paint = [], ui = [];
+function setFur(n,kind,coat){ coatColors(kind,coat).forEach((hex,i) => COLORS[FUR[i]+n] = [hex,shadeOf(hex,i===0?1:0,3)]); }
+const furLetters = n => ({c:C["coat"+n],C:C["mark"+n],d:C["mark"+n],m:C["mark"+n],x:C["third"+n],w:C["light"+n],e:C["eye"+n]});
 function useColors(){
+ syncPets();
  theme = THEMES[state.theme] || THEMES.rose;
  if(!theme.retro) for(const k of ["wall","dots","trim","trimHi","rug","rugEdge","rugLine","curtain","curtainLine"]) COLORS[k][0] = theme[k];
  if(!theme.retro){ COLORS.chair[0] = theme.chair; COLORS.chairHi[0] = mix(theme.chair,.28,255); COLORS.chairDk[0] = mix(theme.chair,.3,0); }
- const l = state.look, coat = (COATS[state.pet]||COATS.cat)[state.coat] || Object.values(COATS[state.pet]||COATS.cat)[0];
+ const l = state.look;
  const set = (k,hex,low,high) => { COLORS[k][0] = hex; COLORS[k][1] = shadeOf(hex,low,high); };
  set("skin",l.skin,3,3); set("hair",l.hairColor,0,2); COLORS.hairHi = [mix(l.hairColor,.32,255),COLORS.hair[1]+1];
- set("topC",l.topColor,1,3); set("bottomC",l.bottomColor,0,3); set("fur",coat[1],1,3); set("fur2",coat[2],0,2);
+ set("topC",l.topColor,1,3); set("bottomC",l.bottomColor,0,3);
+ state.pets.forEach((p,i) => setFur(i,p.kind,p.coat)); setFur("Art",state.portrait.kind,state.portrait.coat); COLORS.glintArt[0] = mix(COLORS.eyeArt[0],.5,255);
  const [r,g,b] = toRgb(l.skin); COLORS.blush[0] = "#"+[Math.min(255,r+4),g*.77,b*.76].map(v => Math.round(v).toString(16).padStart(2,"0")).join("");   // blush = pinker skin
  paint = names.map(n => toRgb(COLORS[n][0])); ui = theme.ui.map(toRgb);
  theme.ui.forEach((c,i) => document.documentElement.style.setProperty("--c"+i,c));
@@ -87,14 +98,13 @@ const SPOTS = {
  chair: {hit:[151,88,36,34],stand:[169,125],arrow:[169,81]},
  mug:   {hit:[135,97,16,14],stand:[129,117],arrow:[141,90]},
  cake:  {hit:[97,108,23,36],stand:[88,143],arrow:[108,100],when:"birthday"},
- toy:   {hit:[0,0,14,14],   stand:[74,136], arrow:[74,128]}
+ yarn:  {hit:[0,0,14,14],   stand:[74,136], arrow:[74,128]},
+ ball:  {hit:[0,0,14,14],   stand:[74,136], arrow:[74,128]}
 };
 // furniture you can't walk through: [left, top, wide, tall]
 const SOLID = {chair:[151,88,37,33],table:[135,103,16,18],bed:[19,119,39,22],plant:[0,114,21,30],stack:[165,130,22,14],
  pumpkins:[4,80,28,14,"halloween"], bear:[6,79,13,14,"valentine"], party:[97,117,23,28,"birthday"]};      // the last word = only for that holiday
-const you = {x:92,y:112,dir:"front",sitting:false,holding:null,sipUntil:0,moving:false,path:null,after:null};
-const pet = {x:122,y:124,dir:"left",moving:false,path:null,after:null,wait:0,fast:false,sleeping:false,happy:0};
-const toy = {x:74,y:142,z:0,fly:null,by:null};   // the yarn or the ball. by = who has it
+const you = {x:92,y:112,dir:"front",sitting:false,holding:null,toy:null,sipUntil:0,moving:false,path:null,after:null};
 const keys = new Set();
 let hover = null, ticks = 0;
 // Reduce Motion turns off the sparkles, steam and confetti. walking stays, so nobody teleports
@@ -196,21 +206,6 @@ function drawHangingPlant(){
  for(const [x,y,n] of [[179,8,7],[182,14,5],[186,14,8],[189,8,5]]) for(let i=0;i<n;i++){ dot(x+(i%4===1?-1:0),y+i*2,C.leaf); dot(x+(i%2),y+i*2+1,i%2?C.leafHi:C.leaf); dot(x+1-(i%2)*2,y+i*2,C.leafHi); }
  rect(180,7,8,2,C.leaf); rect(181,6,3,1,C.leafHi); rect(185,7,2,1,C.leafHi);
 }
-// the corner by the bookshelf is yours: guitar, easel or telescope
-function drawCorner(){
- if(state.corner === "guitar"){
-  rect(183,36,3,24,C.line); rect(184,38,1,22,C.wood); rect(182,33,5,5,C.line); rect(183,34,3,3,C.woodDk); dot(182,34,C.bulb); dot(186,36,C.bulb);
-  round(180,57,9,9,C.line,C.woodHi); round(178,63,13,12,C.line,C.woodHi); rect(181,60,7,6,C.woodHi); round(182,61,5,5,C.line,C.back); rect(182,70,5,1,C.line); rect(184,46,1,24,C.paper);
- }
- if(state.corner === "easel"){
-  for(let i=0;i<34;i++){ dot(184-i*.16,42+i,C.woodDk); dot(185+i*.16,42+i,C.woodDk); } rect(184,38,2,36,C.wood);
-  frame(177,44,14,17,C.line,C.white); rect(178,45,12,7,C.dusk3); rect(178,52,12,4,C.dusk1); rect(178,56,12,4,C.b4); round(182,48,5,5,C.sun,C.sun); rect(176,61,16,2,C.line);
- }
- if(state.corner === "telescope"){
-  for(let i=0;i<22;i++){ dot(184-i*.28,54+i,C.line); dot(185+i*.28,54+i,C.line); dot(184,54+i,C.woodDk); }
-  for(let i=0;i<14;i++) rect(176+i,58-i,3,5,C.line); for(let i=0;i<13;i++) rect(177+i,58-i,1,3,i>9?C.bulb:C.b5); rect(188,43,3,5,C.line);
- }
-}
 function drawLamp(){
  const on = state.lamp;
  rect(108,32,1,34,C.line); rect(109,32,1,34,C.pole); round(103,64,11,4,C.line,C.pole);
@@ -260,12 +255,12 @@ function drawBed(){
  oval(38,129,19,11,C.line); oval(38,129,18,10,C.bedHi);
  for(let i=0;i<16;i++){ const t = i/16*Math.PI*2; dot(38+Math.round(Math.cos(t)*16),128+Math.round(Math.sin(t)*7.5),C.cushionLow); }   // fluff
  oval(38,126,15,6,C.line); oval(38,127,14,5,C.cushion); oval(38,129,12,3,C.cushionLow);
- if(pet.sleeping) drawPet();
+ const sleeper = pets.find(p => p.sleeping && p.nap?.bed); if(sleeper) drawPet(sleeper);
  // the front edge goes over the sleeping pet
  for(let y=132;y<=139;y++) for(let x=20;x<=56;x++){ const dx = x-38, dy = y-129; if(dx*dx/334.8+dy*dy/106 <= 1) dot(x,y,y===132 ? C.bedHi : C.bed); }
- const name = (state.petName||"").toUpperCase(), fits = name && [...name].every(ch => LETTERS[ch]) && wordWidth(name) <= 25;
- if(state.pet !== "none" && fits) drawWord(name,38.5,133,C.cushion);
- else for(const [x,y,w,h] of [[36,136,5,2],[35,134,1,1],[37,133,1,2],[39,133,1,2],[41,134,1,1]]) rect(x,y,w,h,C.cushion);      // paw print
+ const name = pets.length === 1 ? pets[0].info.name.toUpperCase() : "", fits = name && [...name].every(ch => LETTERS[ch]) && wordWidth(name) <= 25;
+ if(fits) drawWord(name,38.5,133,C.cushion);
+ else art([".oo.oo.","ooooooo","ooooooo",".ooooo.","..ooo..","...o..."],35,133,{o:C.cushion});      // a heart
 }
 function drawChair(){                       // three layers, so you can sit in the middle
  round(155,88,28,24,C.line,C.chair); rect(157,89,24,2,C.chairHi); for(const [x,y] of [[163,95],[169,98],[175,95]]) dot(x,y,C.chairDk);
@@ -285,14 +280,6 @@ function drawTable(){
  rect(144,105,6,2,C.b7); rect(144,107,6,1,C.line);
 }
 function drawBookStack(){ [[C.b4,166,138,18],[C.b2,168,134,15],[C.b0,167,130,16]].forEach(([c,x,y,w]) => { frame(x,y,w,5,C.line,c); rect(x+w-4,y+1,3,3,C.paper); }); }
-function drawToy(x = toy.x, y = toy.y-toy.z){
- if(state.pet === "none") return;
- x = Math.round(x)-4; y = Math.round(y)-8;
- if(toy.fly || !toy.by) rect(x+2,Math.round(toy.y)+1,5,1,C.shadow);
- const spin = toy.fly ? (ticks>>2)%2 : 0;
- if(state.pet === "cat"){ circle(x,y,9,C.line,C.b7); for(let i=0;i<4;i++){ dot(x+(spin?6-i:3+i),y+3+i,C.white); dot(x+5+i%2,y+2+i,C.pinkP); } if(!toy.by){ rect(x+8,y+8,6,1,C.b7); rect(x+14,y+7,2,1,C.b7); } }
- else{ circle(x,y,9,C.line,C.b0); if(spin) rect(x+4,y+1,1,7,C.white); else rect(x+1,y+4,7,1,C.white); dot(x+2,y+2,C.b7); }
-}
 function drawMug(x,y){
  frame(x,y,6,6,C.line,C.mug); rect(x+1,y+1,4,1,state.drink === "coffee" ? C.woodDk : state.drink === "cocoa" ? C.pinkP : C.tea); dot(x+6,y+2,C.line); dot(x+6,y+3,C.line);
  if(!calm.matches){ const s = ticks>>4&1; dot(x+2+s,y-2,C.white); dot(x+3-s,y-4,C.white); }
@@ -309,6 +296,7 @@ function drawPlant(){
 const personColors = () => ({o:C.line,e:C.line,f:C.woodDk,s:C.skin,b:C.blush,m:C.mouth,h:C.hair,H:C.hairHi,t:C.topC,p:C.bottomC});
 function drawYou(){
  const f = you.moving ? (ticks>>3)%4 : 0, sipping = you.holding === "mug" && ticks%130 < 60;
+ const busy = !you.moving && !you.sitting && doing ? doing.what : null;
  const pose = {hold:!!you.holding,up:sipping?4:0,blink:sipping || !calm.matches && ticks%260 < 9};
  const dir = you.sitting ? "front" : you.dir, x = you.sitting ? 159 : Math.round(you.x)-10, y = you.sitting ? 91 : Math.round(you.y)-22-(you.moving&&f%2?1:0);
  if(!you.sitting) rect(x+5,Math.round(you.y)-1,10,2,C.shadow);
@@ -316,34 +304,14 @@ function drawYou(){
  art(personArt(state.look,dir,f,pose),x,y,personColors(),dir==="left");
  if(isOn("birthday")) drawHat(x+(dir==="right"?9:10),y+2);
  if(you.holding && dir !== "back") carry();
+ if(busy === "guitar") drawGuitarInHands(x,y);
+ if(busy === "easel") drawPaintingArm(x,y);
  function carry(){
   const cx = x+10+(dir==="right"?7:dir==="left"?-7:0), cy = y+16-pose.up;
-  if(you.holding === "mug") drawMug(cx-3,cy-4); else drawToy(cx,cy+4);
+  if(you.holding === "mug") drawMug(cx-3,cy-4); else if(you.toy) drawToy(you.toy,cx,cy+4);
  }
-}
-function drawPet(){
- if(state.pet === "none") return;
- const kind = PETS[state.pet], x = Math.round(pet.x)-8, y = Math.round(pet.y)-10;
- const colors = {o:C.line,e:C.line,n:C.nose,c:C.fur,C:C.fur2,d:C.fur2};
- let rows = kind.stand;                      // 16 wide
- if(pet.sleeping) rows = PETS[state.pet+"Nap"];
- else if(pet.moving && (ticks>>3)%2) rows = [...rows.slice(0,8),...kind.legs];
- art(rows.map(r => r.padEnd(16,".")),x,pet.sleeping?y+11-rows.length:y,colors,!pet.sleeping && pet.dir==="left");
- if(pet.sleeping && !calm.matches){                   // a small z, then a bigger one, floating up
-  const z = (ticks>>5)%4;
-  if(z > 0) art(["oooo","..o.",".o..","oooo"],x+16,y-9,{o:C.line});
-  if(z > 1) art(["ooooo","...o.","..o..",".o...","ooooo"],x+21,y-16-(z>2?1:0),{o:C.line});
- }
- if(pet.happy > ticks) art([".o.o.","ooooo","ooooo",".ooo.","..o.."],x+5,y-8-((ticks>>3)%2),{o:C.heart});
 }
 const DOTS = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
-// a little bouncing arrow for things that don't have a wooden sign
-function drawArrow(){
- const name = you.holding || you.path || panelOpen() ? null : hover;      // only when you point at it, so it never covers her face
- if(!name || !SPOTS[name].arrow || name === "toy" && state.pet === "none") return;
- const [x,y] = SPOTS[name].arrow, b = calm.matches?0:(ticks>>4)%2;
- for(let j=0;j<4;j++){ rect(x-4+j,y+b+j,9-j*2,1,C.line); if(j<3) rect(x-3+j,y+b+j,7-j*2,1,j?C.bulb:C.line); }
-}
 // Turn color numbers into real pixels. Nights are blue and dim, except where the lamp reaches.
 function show(){
  const time = timeOfDay(), out = picture.data;
@@ -368,9 +336,11 @@ function show(){
  }
  ctx.putImageData(picture,0,0);
 }
+// things that are only there sometimes
+const notHere = n => isToy(n) && !fans(toys[n]).length || n === "corner" && state.corner === "none" || SPOTS[n].when && !isOn(SPOTS[n].when);
 function nearest(){
  let best = null, far = 17;
- for(const name in SPOTS){ if(name === "toy" && (state.pet === "none" || toy.by) || SPOTS[name].when && !isOn(SPOTS[name].when)) continue; const [x,y] = SPOTS[name].stand, d = Math.hypot(you.x-x,(you.y-y)*.8); if(d<far){ far = d; best = name; } }
+ for(const name in SPOTS){ if(notHere(name) || isToy(name) && toys[name].by) continue; const [x,y] = SPOTS[name].stand, d = Math.hypot(you.x-x,(you.y-y)*.8); if(d<far){ far = d; best = name; } }
  return best;
 }
 function drawRoom(){
@@ -386,12 +356,12 @@ function drawRoom(){
  const items = [[137,drawBed],[143,isOn("christmas") ? drawTree : () => at(-1,7,drawPlant)],[121,drawChair],[120,drawTable],[142,drawBookStack]];
  if(isOn("halloween")) items.push([142.5,() => drawPumpkin(175,131,5,true)]);
  if(isOn("birthday")) items.push([145,() => at(-41,0,drawCake)]);
- if(!pet.sleeping) items.push([pet.y,drawPet]);
- if(!toy.by) items.push([toy.y+(toy.fly?8:0),() => drawToy()]); else if(toy.by === "pet") items.push([pet.y+.5,() => drawToy(pet.x+(pet.dir==="left"?-8:8),pet.y-1)]);
+ for(const p of pets) if(!p.sleeping || !p.nap?.bed) items.push([p.sleeping ? p.y-6 : p.y,() => drawPet(p)]);
+ for(const toy of Object.values(toys)) if(!fans(toy).length) continue; else if(!toy.by) items.push([toy.y+(toy.fly?8:0),() => drawToy(toy)]); else if(toy.by !== "you") items.push([toy.by.y+.5,() => drawToy(toy,toy.by.x+(toy.by.dir==="left"?-8:8),toy.by.y-1)]);
  if(!you.sitting) items.push([you.y,drawYou]);
  items.sort((a,b) => a[0]-b[0]).forEach(i => i[1]());
  if(isOn("birthday")) drawConfetti();
- drawArrow(); show();
+ drawTags(); show();
 }
 
 // ---- wooden signs, with letters that are 5 pixels tall ----
@@ -424,7 +394,7 @@ function drawWord(text,mid,top,color){
 const LEFT = 10, RIGHT = W-10, TOP = 80, BOTTOM = 144;
 function blocked(x,y,who){
  if(x<LEFT || x>RIGHT || y<TOP || y>BOTTOM) return true;
- for(const n in SOLID){ if(who === pet && n === "bed") continue; const [a,b,w,h,when] = SOLID[n]; if(when && !isOn(when)) continue; if(x>a-6 && x<a+w+6 && y>=b && y<b+h) return true; }
+ for(const n in SOLID){ if(who.isPet && n === "bed") continue; const [a,b,w,h,when] = SOLID[n]; if(when && !isOn(when)) continue; if(x>a-6 && x<a+w+6 && y>=b && y<b+h) return true; }
  return false;
 }
 // closest open spot to a point, in case you click on furniture
@@ -454,11 +424,11 @@ function step(who,x,y,speed){
  const dx = x-who.x, dy = y-who.y, d = Math.hypot(dx,dy);
  if(d <= speed){ who.x = x; who.y = y; return true; }
  who.x += dx/d*speed; who.y += dy/d*speed;
- if(who === pet){ if(Math.abs(dx) > .5) who.dir = dx>0 ? "right" : "left"; }
+ if(who.isPet){ if(Math.abs(dx) > .5) who.dir = dx>0 ? "right" : "left"; }
  else who.dir = Math.abs(dx) > Math.abs(dy) ? (dx>0?"right":"left") : (dy>0?"front":"back");
  return false;
 }
-function standUp(){ if(you.sitting){ you.sitting = false; [you.x,you.y] = SPOTS.chair.stand; } if(you.holding === "mug") you.holding = null; }
+function standUp(){ stopDoing(); if(you.sitting){ you.sitting = false; [you.x,you.y] = SPOTS.chair.stand; } if(you.holding === "mug") you.holding = null; }
 function walkTo(x,y,after){
  standUp(); you.path = findPath(you,x,y); you.after = after || null;
 }
@@ -482,56 +452,13 @@ function moveYou(){
  }else you.moving = false;
  if(you.holding === "mug" && ticks > you.sipUntil){ you.holding = null; say(state.drink === "coffee" ? "Mmm. Okay, I'm awake." : state.drink === "cocoa" ? "Mmm. Extra marshmallows." : "Mmm. So warm."); }
 }
-function movePet(){
- if(state.pet === "none") return;
- if(pet.path){
-  pet.moving = true;
-  if(follow(pet,pet.fast?1.5:.55)){ pet.moving = false; pet.fast = false; pet.wait = ticks+260+Math.random()*300; const f = pet.after; pet.after = null; if(f) f(); }
- }else if(ticks > pet.wait && !toy.fly){
-  if(Math.random() < .35) sendPet(38,130,() => { pet.x = 38; pet.y = 132; pet.sleeping = true; pet.wait = ticks+1300; });
-  else sendPet(30+Math.random()*130,88+Math.random()*52);
- }
-}
-function sendPet(x,y,after,fast){
- if(pet.sleeping){ pet.sleeping = false; }
- pet.path = findPath(pet,x,y); pet.after = after || null; pet.fast = !!fast;
-}
-
-// ---- playing with the yarn or the ball ----
-function pickUpToy(){
- toy.by = "you"; you.holding = "toy"; you.dir = "front"; pet.sleeping = false; pet.path = null; pet.moving = false; pet.wait = ticks+99999; pet.dir = you.x > pet.x ? "right" : "left";
- say("Click where you want to throw it!",null,true);
-}
-function throwToy(x,y){
- const [tx,ty] = openSpot(x,Math.max(TOP,y),you); you.holding = null; toy.by = null;
- you.dir = Math.abs(tx-you.x) > 12 ? (tx>you.x?"right":"left") : ty>you.y ? "front" : "back";
- toy.fly = {x:you.x,y:you.y,tx,ty,t:0,time:34,high:22,next:chase}; toy.hops = 0;
- setTimeout(() => { if(!toy.by) sendPet(tx,ty,null,true); },120);                       // the pet starts running right away
-}
-function moveToy(){
- const f = toy.fly; if(!f) return;
- const k = Math.min(1,++f.t/f.time); toy.x = f.x+(f.tx-f.x)*k; toy.y = f.y+(f.ty-f.y)*k; toy.z = Math.sin(k*Math.PI)*f.high+(f.from||0)*(1-k);
- if(k === 1){ toy.fly = null; toy.z = 0; f.next?.(); }
-}
-function bump(x,y,next){ const [tx,ty] = openSpot(x,y,you); toy.fly = {x:toy.x,y:toy.y,tx,ty,t:0,time:22,high:7,next}; }
-function chase(){
- const name = state.petName || "Your pet";
- sendPet(toy.x+(pet.x<toy.x?-7:7),toy.y,() => {
-  if(state.pet === "dog"){                      // dogs bring it back
-   toy.by = "pet"; const side = pet.x > you.x ? 16 : -16;
-   return sendPet(you.x+side,you.y,() => { toy.by = null; [toy.x,toy.y] = openSpot(pet.x-Math.sign(side)*9,Math.min(BOTTOM,pet.y+2),you); pet.dir = side>0?"left":"right"; pet.happy = ticks+170; pet.wait = ticks+300; say(name+" brought it back!",null,true); },true);
-  }
-  if(toy.hops++ < 3) return bump(toy.x+(Math.random()<.5?-1:1)*(14+Math.random()*16),toy.y+(Math.random()-.5)*20,chase);   // cats bat it around
-  pet.happy = ticks+170; pet.wait = ticks+300; say(name+" caught the yarn!",null,true);
- },true);
-}
 // 60 steps a second on every screen, even when a phone is saving battery and draws slower
 let last = 0, owed = 0, drawn = 0;
 function loop(now){
  owed = Math.min(owed+now-last,100); last = now;
  while(owed > 15){
-  owed -= 1000/60; ticks++; moveYou(); movePet(); moveToy();
-  SPOTS.toy.hit = toy.by||toy.fly ? [-9,-9,0,0] : [toy.x-7,toy.y-11,15,14]; SPOTS.toy.arrow = [toy.x,toy.y-18]; SPOTS.toy.stand = [toy.x+(toy.x>you.x?-9:9),toy.y];
+  owed -= 1000/60; ticks++; moveYou(); pets.forEach(movePet); Object.values(toys).forEach(moveToy); moveCorner();
+  for(const n in toys){ const toy = toys[n], s = SPOTS[n]; s.hit = toy.by||toy.fly ? [-9,-9,0,0] : [toy.x-8,toy.y-12,20,15]; s.arrow = [toy.x,toy.y-21]; s.stand = [toy.x+(toy.x>you.x?-9:9),toy.y]; }
  }
  if(ticks-drawn >= 2){ drawn = ticks; drawRoom(); }
  requestAnimationFrame(loop);
@@ -539,15 +466,14 @@ function loop(now){
 
 // ---- mouse, touch and keyboard ----
 function toRoom(e){ const r = canvas.getBoundingClientRect(); return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]; }
-const ORDER_OF_CLICKS = ["toy","cake","mug","window","desk","board","music","lamp","books","chair"];
-function spotAt(x,y){ for(const n of ORDER_OF_CLICKS){ const [a,b,w,h] = SPOTS[n].hit; if(n==="toy" && state.pet==="none" || SPOTS[n].when && !isOn(SPOTS[n].when)) continue; if(x>=a&&x<a+w&&y>=b&&y<b+h) return n; } return null; }
-const onPet = (x,y) => state.pet !== "none" && Math.abs(x-pet.x)<9 && y>pet.y-12 && y<pet.y+3;
-canvas.addEventListener("pointermove", e => { const [x,y] = toRoom(e); hover = you.holding==="toy" ? null : spotAt(x,y); canvas.style.cursor = you.holding==="toy" ? "crosshair" : hover || onPet(x,y) ? "pointer" : "default"; });
+const ORDER_OF_CLICKS = ["yarn","ball","cake","mug","window","desk","board","music","lamp","corner","books","chair"];
+function spotAt(x,y){ for(const n of ORDER_OF_CLICKS){ const [a,b,w,h] = SPOTS[n].hit; if(notHere(n)) continue; if(x>=a&&x<a+w&&y>=b&&y<b+h) return n; } return null; }
+canvas.addEventListener("pointermove", e => { const [x,y] = toRoom(e); hover = you.holding==="toy" ? null : spotAt(x,y); canvas.style.cursor = you.holding==="toy" ? "crosshair" : hover || petAt(x,y) ? "pointer" : "default"; });
 canvas.addEventListener("pointerleave", () => hover = null);
 canvas.addEventListener("click", e => {
  const [x,y] = toRoom(e), name = spotAt(x,y); canvas.focus({preventScroll:true}); hover = null;
  if(you.holding === "toy") return throwToy(x,y);
- if(onPet(x,y) && name !== "toy") return walkTo(pet.x+(pet.x>96?-15:15), pet.y, petThePet);
+ const friend = petAt(x,y); if(friend && !isToy(name)) return visitPet(friend);
  if(name) return visit(name);
  if(y > 74) walkTo(x,y);
 });

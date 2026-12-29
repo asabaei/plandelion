@@ -5,7 +5,7 @@
 (() => {
  const bridge=window.parent!==window?window.parent.LittleRoomBridge:null;
  if(!bridge)return;
- const fields=["name","theme","time","weather","labels","lights","rug","corner","drink","season","birthMonth","birthDay","met","lamp","pet","coat","petName","look"];
+ const fields=["name","theme","time","weather","labels","lights","rug","corner","drink","season","birthMonth","birthDay","met","lamp","pet","coat","petName","pets","artwork","portrait","tried","look"];
  const originalSave=save, originalPanel=openPanel;
  // the wall clock opens the focus timer
  SPOTS.clock={hit:[116,6,17,17],stand:[112,86],arrow:[124,1]};
@@ -14,13 +14,13 @@
  // controls are unchanged; only their presentation is reorganized.
  let settingsTab="room";
  const group=(name,content)=>`<section class="settings-group"><h3>${name}</h3>${content}</section>`;
- const settingName=(id,label,value)=>`<label class="settings-name">${label}<input type="text" id="${id}" data-text="${id==="my-name"?"name":"petName"}" maxlength="20" value="${esc(value)}"></label>`;
+ const settingName=(id,label,value)=>`<label class="settings-name">${label}<input type="text" id="${id}" data-text="name" maxlength="20" value="${esc(value)}"></label>`;
  PAGES.me=function(){
-   const l=state.look, coats=Object.entries(COATS[state.pet]||{}).map(([k,c])=>[k,c[0]]);
-   const tabs=`<nav class="settings-tabs" aria-label="Customize sections">${[["room","Room"],["character","Character"],["pet","Pet"],["events","Events"]].map(([key,label])=>`<button type="button" data-settings-tab="${key}" aria-pressed="${settingsTab===key}">${label}</button>`).join("")}</nav>`;
+   const l=state.look;
+   const tabs=`<nav class="settings-tabs" aria-label="Customize sections">${[["room","Room"],["character","Character"],["pet","Pets"],["events","Events"]].map(([key,label])=>`<button type="button" data-settings-tab="${key}" aria-pressed="${settingsTab===key}">${label}</button>`).join("")}</nav>`;
    const room=()=>group("Room colors",`<div class="row pals compact-palettes">${Object.entries(THEMES).map(([k,t])=>`<button data-set="theme" data-value="${k}" aria-pressed="${state.theme===k}"><span class="chips">${(t.retro?t.ui:[t.wall,t.trim,t.rug,t.curtain]).map(c=>`<i style="background:${c}"></i>`).join("")}</span><span>${t.name}</span></button>`).join("")}</div>`)
      +group("Rug",pick("rug",[["flowers","Flowers"],["hearts","Hearts"],["stripes","Stripes"],["checks","Checks"]],state.rug))
-     +group("My corner",pick("corner",[["guitar","Guitar"],["easel","Easel"],["telescope","Telescope"],["none","Empty"]],state.corner))
+     +group("My corner",pick("corner",[["guitar","Guitar"],["easel","Easel"],["telescope","Telescope"],["none","Empty"]],state.corner)+(state.corner==="none"?"":`<p class="event-note">Click it in your room to ${({guitar:"play a song",easel:"paint something new",telescope:"look outside"})[state.corner]}.</p>`))
      +group("In my mug",pick("drink",[["tea","Tea"],["coffee","Coffee"],["cocoa","Hot cocoa"]],state.drink))
      +`<div class="settings-pair">${group("String lights",pick("lights",[[true,"On"],[false,"Off"]],state.lights))}${group("Signs",pick("labels",[["all","Always show"],["near","Only when close"]],state.labels))}</div>`;
    const character=()=>`<div class="compact-look"><canvas id="mirror" width="24" height="26" role="img" aria-label="Your character"></canvas><div>${settingName("my-name","Your name",state.name)}${group("Hair",pick("look.hair",[["long","Long"],["bob","Bob"],["buns","Buns"],["short","Short"]],l.hair))}</div></div>`
@@ -29,8 +29,6 @@
      +group("Outfit",pick("look.outfit",[["overalls","Overalls"],["dress","Dress"],["skirt","Skirt"],["pants","Pants"]],l.outfit))
      +group(l.outfit==="dress"?"Dress color":"Top color",swatches("look.topColor",CLOTHES_COLORS))
      +(l.outfit==="dress"?"":group(({overalls:"Overalls",skirt:"Skirt",pants:"Pants"})[l.outfit]+" color",swatches("look.bottomColor",CLOTHES_COLORS)));
-   const petSettings=()=>group("Pet",pick("pet",[["cat","Cat"],["dog","Dog"],["none","None"]],state.pet))
-      +(coats.length?group("Coat",pick("coat",coats,COATS[state.pet][state.coat]?state.coat:coats[0][0]))+settingName("pet-name","Pet’s name",state.petName):"");
    const events=()=>group("Holiday decorations",pick("season",HOLIDAYS,state.season)+`<p class="event-note">By the calendar decorates your room on the right dates. Choose an event to preview it. Fireworks look best at night.</p>`)
      +group("My birthday",birthdayPicker()+`<p class="event-note">Only the month and day are saved.</p>`)
      +`<div class="row"><button type="button" data-hello>See the welcome card again</button></div>`;
@@ -48,6 +46,7 @@
  const applySettings=(value)=>{
    if(!value || typeof value!=="object")return;
    const incoming={};for(const k of fields)if(Object.hasOwn(value,k))incoming[k]=value[k];
+   if(!Array.isArray(incoming.pets)&&"pet" in incoming)incoming.pets=null;     // saved before you could have more than one
    load({...state,...incoming});
    state.season=HOLIDAYS.some(([key])=>key===state.season)?state.season:"auto";
    state.birthMonth=Number.isInteger(+state.birthMonth)&&+state.birthMonth>=1&&+state.birthMonth<=12?+state.birthMonth:0;
@@ -94,16 +93,16 @@
  }
  addEventListener("resize",fitEmbedded);
  document.fonts?.ready.then(fitEmbedded);
- const snapshot=()=>({you:{x:you.x,y:you.y,dir:you.dir,sitting:you.sitting},pet:{x:pet.x,y:pet.y,dir:pet.dir,sleeping:pet.sleeping},toy:{x:toy.x,y:toy.y}});
+ const snapshot=()=>({you:{x:you.x,y:you.y,dir:you.dir,sitting:you.sitting},pets:pets.map(p=>({id:p.id,x:p.x,y:p.y,dir:p.dir,sleeping:p.sleeping,nap:NAP_SPOTS.indexOf(p.nap)})),toys:Object.fromEntries(Object.entries(toys).map(([n,t])=>[n,{x:t.x,y:t.y}]))});
  const restore=memory=>{
    if(!memory)return;
-   for(const [obj,stored] of [[you,memory.you],[pet,memory.pet],[toy,memory.toy]]){
+   for(const [obj,stored] of [[you,memory.you],...Object.keys(toys).map(n=>[toys[n],memory.toys?.[n]]),...pets.map(p=>[p,memory.pets?.find(q=>q.id===p.id)])]){
       if(!stored||!Number.isFinite(stored.x)||!Number.isFinite(stored.y))continue;
       obj.x=Math.max(0,Math.min(W,stored.x));obj.y=Math.max(0,Math.min(H,stored.y));
-      if(obj!==toy)obj.dir=stored.dir;
+      if(!obj.word)obj.dir=stored.dir;
+      if(obj.isPet){obj.sleeping=!!stored.sleeping;obj.nap=obj.sleeping?NAP_SPOTS[stored.nap]||null:null;obj.wait=ticks+(obj.sleeping?1000:120)+obj.n*60}
    }
    you.sitting=!!memory.you?.sitting;you.dir="front";
-   pet.sleeping=!!memory.pet?.sleeping;pet.wait=ticks+(pet.sleeping?1300:120);
    clearTimeout(hideTalk);clearInterval(typing);$("talk").classList.remove("show");
  };
  const model=bridge.model();
@@ -114,13 +113,13 @@
  toggleMusic=function(){const ok=bridge.toggleMusic();playing=bridge.musicOn();return ok};
  playing=bridge.musicOn();
  const setMusic=on=>{playing=on};
- canvas.addEventListener("click",e=>{if(spotAt(...toRoom(e))==="music")bridge.wakeAudio()},true);
+ canvas.addEventListener("click",e=>{if(["music","corner"].includes(spotAt(...toRoom(e))))bridge.wakeAudio()},true);
  // on phones only part of the room fits on the screen. this keeps the cards inside that part
  const where=()=>({x:you.x,moving:you.moving,panel:panelOpen()});
  const look=(left,width,all)=>{
    document.body.classList.toggle("peek",width<all-2);
    $("stage").style.setProperty("--seen-left",left+"px");$("stage").style.setProperty("--seen-width",width+"px");
  };
- window.TinyElsewhereRoom={visit,openPanel,refresh,snapshot,setMusic,where,look};
+ window.TinyElsewhereRoom={visit,openPanel,refresh,snapshot,setMusic,where,look,showTips};
  sendSettings();if(!state.met || !model.memory) welcomeRoom();bridge.ready();
 })();
