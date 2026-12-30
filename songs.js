@@ -3,15 +3,17 @@
    Every song is made of soft notes in code, so there are no music files.
    To add one: add a line here, its chords and melody in SONG_NOTES, and how to play it in makeSongPlayer. */
 const SONGS = [
-  // key, name, color of the record, volume (so they all sound equally loud)
-  ["tune", "Cozy tune", "#c8504f", 1.8],
-  ["cafe", "Café piano", "#b9785a", 0.82],
-  ["lofi", "Lo-fi beat", "#8f7fc0", 0.7],
-  ["sleepy", "Sleepy piano", "#6f8fc4", 0.7],
-  ["marimba", "Marimba", "#79ab74", 0.91],
-  ["waltz", "Dandelion waltz", "#f0c04a", 1.32],
-  ["pixel", "Pixel village", "#e0787f", 1.53]
+  // key, name, color of the record, volume (so they all sound equally loud), steps before it repeats
+  ["tune", "Cozy tune", "#c8504f", 1.8, 64],
+  ["cafe", "Café piano", "#b9785a", 0.82, 128],
+  ["lofi", "Lo-fi beat", "#8f7fc0", 0.7, 128],
+  ["sleepy", "Sleepy piano", "#6f8fc4", 0.7, 64],
+  ["marimba", "Marimba", "#79ab74", 0.91, 128],
+  ["waltz", "Dandelion waltz", "#f0c04a", 1.32, 96],
+  ["pixel", "Pixel village", "#e0787f", 1.53, 128]
 ];
+
+let audio = null;          // the recorder that notes go into (see "recording" at the bottom)
 
 // ---------- instruments ----------
 const pitch = n => 440 * 2 ** ((n - 69) / 12);
@@ -77,15 +79,15 @@ const SONG_NOTES = {
 };
 
 // ---------- playing a song ----------
-// play(until) books all the notes up to that time
-function makeSongPlayer(key, speaker) {
+// puts one whole round of the song into the recorder, and says how long it is
+function bookSong(key, speaker) {
   const out = audio.createGain(), soft = audio.createBiquadFilter();
   out.gain.value = SONGS.find(x => x[0] === key)[3];
   soft.type = "lowpass";                       // takes the sharp edge off
   soft.frequency.value = { lofi: 1500, pixel: 1500, waltz: 2200, tune: 6000 }[key] || 4000;
   out.connect(soft); soft.connect(speaker);
   const song = SONG_NOTES[key];
-  let step = 0, when = audio.currentTime + .1;
+  let step = 0, when = 0;
   // every other time through, the melody rests so it doesn't get tiring
   const melodyNote = (bar, i) => Math.floor(bar / song.melody.length) % 2 ? 0 : song.melody[bar % song.melody.length][i];
   const play = {
@@ -147,8 +149,93 @@ function makeSongPlayer(key, speaker) {
       return i % 2 ? .30 : .36;
     }
   }[key];
-  return until => {
-    if (when < audio.currentTime) when = audio.currentTime + .1;
-    while (when < until) { when += play(); step++; }
-  };
+  const steps = SONGS.find(x => x[0] === key)[4];
+  for (; step < steps; step++) when += play();
+  return when;
+}
+
+// ---------- recording ----------
+// Safari sometimes goes silent when a page makes notes live. So each song gets recorded first
+// (it's quick and you can't hear it), and then it plays like any normal sound file.
+const RATE = 44100, recordings = {};
+// book(speaker) puts the notes in and returns how long the sound is. longest leaves room for the last notes to fade
+async function makeRecording(longest, book, loops) {
+  audio = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, RATE * longest, RATE);
+  const recorder = audio, seconds = book(audio.destination), size = Math.floor(seconds * RATE);
+  audio = null;
+  const all = (await recorder.startRendering()).getChannelData(0), sound = all.slice(0, size);
+  // the end of the last notes rings over the start, so you can't hear where it repeats
+  if (loops) for (let i = size; i < all.length; i++) sound[(i - size) % size] += all[i];
+  return URL.createObjectURL(wavFile(sound));
+}
+function wavFile(sound) {
+  const data = new DataView(new ArrayBuffer(44 + sound.length * 2));
+  const text = (at, words) => [...words].forEach((c, i) => data.setUint8(at + i, c.charCodeAt(0)));
+  text(0, "RIFF"); data.setUint32(4, 36 + sound.length * 2, true); text(8, "WAVEfmt ");
+  data.setUint32(16, 16, true); data.setUint16(20, 1, true); data.setUint16(22, 1, true);
+  data.setUint32(24, RATE, true); data.setUint32(28, RATE * 2, true); data.setUint16(32, 2, true); data.setUint16(34, 16, true);
+  text(36, "data"); data.setUint32(40, sound.length * 2, true);
+  sound.forEach((v, i) => data.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 32767, true));
+  return new Blob([data], { type: "audio/wav" });
+}
+// only record each sound once
+function recording(name, longest, book, loops) {
+  if (!recordings[name]) {
+    recordings[name] = makeRecording(longest, book, loops);
+    recordings[name].catch(() => { delete recordings[name]; });
+  }
+  return recordings[name];
+}
+const songRecording = key => recording(key, 65, speaker => bookSong(key, speaker), true);
+// get songs ready before you ask for them, one at a time, so they start right away
+async function recordAhead(keys = SONGS.map(x => x[0])) {
+  for (const key of keys) try { await songRecording(key); } catch { return; }
+}
+
+// ---------- the players ----------
+// One for songs (so two can never play at once), one for the guitar and one for the chime.
+const songPlayer = new Audio(), guitarPlayer = new Audio(), chimePlayer = new Audio();
+const SILENCE = URL.createObjectURL(wavFile(new Float32Array(4410)));
+songPlayer.loop = true;
+// Browsers only let a player start during a click. After that one time it can start whenever,
+// so the first click plays a moment of silence on all three.
+function unlockPlayers() {
+  for (const p of [songPlayer, guitarPlayer, chimePlayer]) {
+    if (p.unlocked || !p.paused) continue;
+    p.src = SILENCE;
+    p.play().then(() => { p.unlocked = true; if (p.src === SILENCE) p.pause(); }).catch(() => {});
+  }
+}
+let songTurn = 0;                 // goes up each time the song changes, so a slow recording can't start late
+let songGoing = false;            // the song really started
+let songNeedsClick = false;       // the browser said no, so wait for a click
+async function playLoop(key) {
+  stopLoop();
+  const turn = songTurn;
+  let file;
+  try { file = await songRecording(key); } catch { toast("The music won't start in this browser."); return songStopped(); }
+  if (turn !== songTurn) return;
+  songPlayer.src = file;
+  startPlayer(turn);
+}
+function startPlayer(turn = songTurn) {
+  songNeedsClick = false;
+  return songPlayer.play().then(() => { if (turn === songTurn) { songGoing = songPlayer.unlocked = true; showSoundNote(); } }).catch(() => {
+    if (turn !== songTurn) return;
+    songNeedsClick = true;
+    toast("Click anywhere to turn the sound on.");
+    showSoundNote();
+  });
+}
+function stopLoop() {
+  songTurn++;
+  songGoing = songNeedsClick = false;
+  songPlayer.pause();
+}
+// something else paused it, like the keys on your keyboard, so show that it's off
+songPlayer.addEventListener("pause", () => { if (songGoing && songPlayer.paused) songStopped(); });
+function songStopped() {
+  stopMusic();
+  stopSound();
+  showSoundNote();
 }

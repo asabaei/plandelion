@@ -1,7 +1,7 @@
 "use strict";
 // The record player. The music plays from here instead of inside the room,
 // so it keeps going when you open another page.
-let musicOn = false, musicOut = null, musicTimer = 0;
+let musicOn = false;
 
 // which record is on. it's remembered for next time
 function pickedSong() {
@@ -16,36 +16,24 @@ function playSong(key) {
 }
 function startMusic() {
   if (musicOn) return true;
-  if (!getAudio()) return false;
   stopSound();                          // one song at a time
   stopGuitar();
   musicOn = true;
-  musicOut = audio.createGain();
-  musicOut.connect(audio.destination);
-  const player = makeSongPlayer(pickedSong(), musicOut);
-  // book the next few seconds of notes, again and again
-  (function play() {
-    player(audio.currentTime + 2.5);
-    musicTimer = setTimeout(play, 500);
-  })();
+  playLoop(pickedSong());
   showMusic();
   return true;
 }
 function stopMusic() {
   if (!musicOn) return;
   musicOn = false;
-  clearTimeout(musicTimer);
-  const old = musicOut;
-  musicOut = null;
-  old.gain.setTargetAtTime(0, audio.currentTime, .12);
-  setTimeout(() => old.disconnect(), 800);
+  stopLoop();
   showMusic();
 }
 
 // ---- the guitar in the corner ----
 // Each note is a "plucked string": a tiny burst that goes around and around in a loop
 // and gets softer each time, the same way a real string does.
-let guitarOut = null, guitarSong = 0;
+let guitarOut = null, guitarSong = 0, guitarTurn = 0;
 const guitarNotes = {};
 const GUITAR_SONGS = [
   { name: "Rainy Sunday", beat: .46, chords: [[48, 55, 60, 64, 67], [45, 52, 57, 60, 64], [41, 53, 57, 60, 65], [43, 55, 59, 62, 67]], picks: [0, 2, 3, 4, 3, 2] },
@@ -77,28 +65,31 @@ function pluck(n, when, loud) {
 }
 function playGuitar() {
   stopGuitar();
-  const song = GUITAR_SONGS[guitarSong++ % GUITAR_SONGS.length], long = song.picks.length * song.chords.length * song.beat;
-  if (getAudio()) {
-    stopMusic();                          // the record stops so you can hear it
-    guitarOut = audio.createGain();
-    guitarOut.gain.value = .8;
-    guitarOut.connect(audio.destination);
-    let when = audio.currentTime + .12;
-    const strum = (notes, at, loud) => notes.forEach((n, i) => pluck(n, at + i * .022, loud));
-    for (const chord of song.chords) for (const p of song.picks) {
-      if (p === "strum") strum(chord.slice(1), when, .15); else pluck(chord[p], when, p === 0 ? .42 : .3);
-      when += song.beat;
-    }
-    strum(song.chords[0], when, .2);     // one last chord
-  }
+  stopMusic();                          // the record stops so you can hear it
+  const song = GUITAR_SONGS[guitarSong++ % GUITAR_SONGS.length], long = song.picks.length * song.chords.length * song.beat, turn = guitarTurn;
+  recording(song.name, Math.ceil(long + 3), speaker => bookGuitar(song, speaker)).then(file => {
+    if (turn !== guitarTurn) return;
+    guitarPlayer.src = file;
+    return guitarPlayer.play();
+  }).catch(() => {});
   return { name: song.name, seconds: long + 1.6, beat: song.beat };
 }
+function bookGuitar(song, speaker) {
+  guitarOut = audio.createGain();
+  guitarOut.gain.value = .8;
+  guitarOut.connect(speaker);
+  let when = .05;
+  const strum = (notes, at, loud) => notes.forEach((n, i) => pluck(n, at + i * .022, loud));
+  for (const chord of song.chords) for (const p of song.picks) {
+    if (p === "strum") strum(chord.slice(1), when, .15); else pluck(chord[p], when, p === 0 ? .42 : .3);
+    when += song.beat;
+  }
+  strum(song.chords[0], when, .2);       // one last chord
+  return when + 2.4;
+}
 function stopGuitar() {
-  if (!guitarOut) return;
-  const old = guitarOut;
-  guitarOut = null;
-  old.gain.setTargetAtTime(0, audio.currentTime, .15);
-  setTimeout(() => old.disconnect(), 1000);
+  guitarTurn++;
+  guitarPlayer.pause();
 }
 
 // the ♪ button in the top menu only shows while the record is playing
@@ -110,6 +101,5 @@ function setUpMusic() {
   const { r } = pixelPainter($("#musicButton canvas"));
   for (const [x, y, w, h] of [[4, 1, 7, 2], [4, 1, 1, 9], [10, 1, 1, 8], [2, 8, 3, 3], [8, 7, 3, 3]]) r(x, y, w, h, "#3a2436");
   $("#musicButton").addEventListener("click", stopMusic);
-  // phones only allow sound right when you tap, and the walk to the record player takes longer than that
-  document.addEventListener("click", e => { if (e.target.closest?.('[data-tiny-spot="music"]')) getAudio(); }, true);
+  setTimeout(() => recordAhead([pickedSong(), study().sound].filter(k => k !== "off")), 600);
 }

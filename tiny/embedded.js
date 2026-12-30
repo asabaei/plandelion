@@ -143,7 +143,7 @@
  // walking up to the record player starts the last record and shows all of them
  useRecordPlayer=function(){
    if(!bridge.musicOn()&&!bridge.toggleMusic())return say("The record player won't start here.");
-   openPanel("music");
+   openPanel("music");bridge.recordAhead();
  };
  const recordPicture=color=>`<svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="${theme.retro?theme.ui[0]:"#3a2436"}" d="M3 0h5v1h2v2h1v5h-1v2h-2v1h-5v-1h-2v-2h-1v-5h1v-2h2z"/><path fill="${theme.retro?theme.ui[2]:color}" d="M4 3h3v1h1v3h-1v1h-3v-1h-1v-3h1z"/><path fill="${theme.retro?theme.ui[3]:"#fff6ea"}" d="M5 5h1v1h-1z"/><path fill="${theme.retro?theme.ui[1]:"#9b8496"}" d="M2 2h1v1h-1zM1 4h1v1h-1zM8 8h1v1h-1zM9 6h1v1h-1z"/></svg>`;
  PAGES.music=()=>["Record player",`<div class="record-list">${bridge.songs().map(s=>`<button type="button" data-song="${s.key}" aria-pressed="${playing&&s.picked}">${recordPicture(s.color)}<span>${s.name}</span></button>`).join("")}<button type="button" class="record-off" data-song="${playing?"off":"on"}">${playing?"Turn it off":"Turn it on"}</button></div>`];
@@ -154,8 +154,7 @@
    const same=["on","off"].includes(key)?".record-off":`[data-song="${key}"]`;       // it was redrawn, so put the keyboard focus back
    $("panelBody").querySelector(same)?.focus({preventScroll:true});
  });
- for(const what of ["click","keydown"])addEventListener(what,e=>{if(e.key==="Enter")bridge.wakeAudio();bridge.wakeSound()},true);      // clicks in the room count too
- canvas.addEventListener("click",e=>{if(["music","corner"].includes(spotAt(...toRoom(e))))bridge.wakeAudio()},true);
+ for(const what of ["click","keydown"])addEventListener(what,()=>bridge.wakeSound(),true);      // clicks in the room count too
  // on phones only part of the room fits on the screen. this keeps the cards inside that part
  const where=()=>({x:you.x,moving:you.moving,panel:panelOpen()});
  const look=(left,width,all)=>{

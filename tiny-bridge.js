@@ -35,8 +35,8 @@ const LittleRoomBridge={
  panelSpots:{},                                                   // where you dragged the little windows in the room
  songs:()=>SONGS.map(([key,name,color])=>({key,name,color,picked:key===pickedSong()})),
  playSong:key=>playSong(key),
+ recordAhead(){recordAhead()},
  toggleMusic(){if(musicOn){stopMusic();return true}return startMusic()},
- wakeAudio(){getAudio()},
  wakeSound(){wakeSound()},
  playGuitar:()=>playGuitar(),
  stopGuitar(){stopGuitar()},
