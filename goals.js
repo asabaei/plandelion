@@ -52,7 +52,7 @@ function startGarden() {
 function sizeGarden() {
   document.querySelectorAll(".plot-view").forEach(c => {
     const wide = Math.min(190, Math.ceil(c.parentElement.clientWidth / 3));
-    if (wide && c.dataset.wide !== String(wide)) { c.dataset.wide = wide; c.width = wide * 6; c.height = 68 * 6; c.style.width = wide * 3 + "px"; }
+    if (wide && c.dataset.wide !== String(wide)) { c.dataset.wide = wide; c.width = wide; c.style.width = wide * 3 + "px"; }
   });
 }
 addEventListener("resize", () => { if (view === "goals") sizeGarden(); });
@@ -61,17 +61,18 @@ function drawGardenPlots(t) {
   if (t - lastGardenDraw > 80) {
     lastGardenDraw = t;
     const still = reducedMotion(), look = deskLook();
-    document.querySelectorAll(".plot-view,.plot-mini").forEach((c, i) => {
+    document.querySelectorAll(".plot-view,.plot-mini").forEach(c => {
       const box = c.getBoundingClientRect();
       if (box.bottom < 0 || box.top > innerHeight || !c.dataset.wide && c.className === "plot-view") return;
-      const g = state.goals.find(x => x.id === c.dataset.goal);
-      if (!g) return DeskView.drawPlot(c, t, { ...look, still, shift: i, grown: null });
+      // each goal keeps its own bit of the view, even when you add or sort goals
+      const i = state.goals.findIndex(x => x.id === c.dataset.goal), g = state.goals[i];
+      if (!g) return DeskView.drawPlot(c, t, { ...look, still, shift: 0, grown: null });
       const goal = goalGrowth(g), before = plantSize[g.id];
       let now = goal;
       if (before !== undefined && !still && Math.abs(goal - before) > .03) now = before + (goal > before ? .03 : -.05);    // grow a bit each time
       if (now === 1 && before !== undefined && before < 1) plantWish[g.id] = t;
       plantSize[g.id] = now;
-      (c.className === "plot-mini" ? DeskView.drawMini : DeskView.drawPlot)(c, t, { ...look, still, shift: i, grown: Math.max(.05, Math.min(1, now)), since: t - (plantWish[g.id] ?? -99999) });
+      (c.className === "plot-mini" ? DeskView.drawMini : DeskView.drawPlot)(c, t, { ...look, still, shift: i + 1, grown: Math.max(.05, Math.min(1, now)), since: t - (plantWish[g.id] ?? -99999) });
     });
   }
   gardenFrame = requestAnimationFrame(drawGardenPlots);

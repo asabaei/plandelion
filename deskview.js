@@ -306,11 +306,14 @@ const DeskView = (() => {
       }
       out[i * 4] = r; out[i * 4 + 1] = g; out[i * 4 + 2] = b; out[i * 4 + 3] = 255;
     }
+    const c = canvas.getContext("2d"), left = o.left || 0, top = o.top || 0;
+    // same size, so paint straight onto it. (goals have lots of little canvases, and Safari
+    // mixes them up if they all get copied from the same hidden one)
+    if (canvas.width === wide && canvas.height === tall) return c.putImageData(picture, -left, -top, left, top, wide, tall);
     smallCtx.putImageData(picture, 0, 0);
-    const c = canvas.getContext("2d");
     c.imageSmoothingEnabled = false;
     c.clearRect(0, 0, canvas.width, canvas.height);
-    c.drawImage(small, o.left || 0, o.top || 0, wide, tall, 0, 0, canvas.width, canvas.height);
+    c.drawImage(small, left, top, wide, tall, 0, 0, canvas.width, canvas.height);
   }
   /* options: theme, light (day, golden, night), weather, lamp, strings, drink, pet {kind, coat},
      grown (0 to 1), progress (0 to 1), running, puff, since (ms since the timer ended), wind, still */
@@ -328,7 +331,7 @@ const DeskView = (() => {
   }
   // one plant on a sill, for the Goals page. grown: null is a pot with only soil in it
   function drawPlot(canvas, t, options) {
-    const o = { theme: "rose", light: "day", weather: "clear", lamp: false, since: 99999, ...options, lamp: false }, wide = canvas.width / 6, x = Math.round(wide / 2);
+    const o = { theme: "rose", light: "day", weather: "clear", lamp: false, since: 99999, ...options, lamp: false }, wide = canvas.width, x = Math.round(wide / 2);
     if (o.still) t = 0;
     light.fill(0);
     drawOutside(o, t + o.shift * 40000, { left: 0, top: 0, right: wide, bottom: 60, roll: o.shift * 47, houses: [[[18, 0], [84, 1]], [[92, 0]], [[14, 1], [30, 0]]][o.shift % 3] });

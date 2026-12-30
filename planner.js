@@ -107,6 +107,6 @@ function deskGoals(){
  return `<aside class="sticky-note"><h2>My goals</h2>${rows||"<p>Nothing planted yet.</p>"}<button type="button" data-action="${active.length?"desk-goals":"new-goal"}">${active.length?"See all my goals":"Plant a goal"}</button></aside>`;
 }
 function desk(){
- return intro("My desk")+`<div class="desk-top"><section class="paper-planner desk-workspace">${deskTabs()}<div class="desk-tab-content">${deskTab==="due"?duePanel():plannerMode==="week"?weekPlanner():plannerMode==="month"?monthPlanner():note(true)}</div></section><div class="desk-side">${deskGoals()}<canvas id="deskBits" width="372" height="180" aria-hidden="true"></canvas></div></div>`
+ return intro("My desk")+`<div class="desk-top"><section class="paper-planner desk-workspace">${deskTabs()}<div class="desk-tab-content">${deskTab==="due"?duePanel():plannerMode==="week"?weekPlanner():plannerMode==="month"?monthPlanner():note(true)}</div></section><div class="desk-side">${deskGoals()}<canvas id="deskBits" width="62" height="30" aria-hidden="true"></canvas></div></div>`
 }
 function openGoal(id){const g=state.goals.find(x=>x.id===id);if(!g)return;goalScope=goalTerm(g);go("goals");document.getElementById("goal-"+id)?.scrollIntoView({block:"center",behavior:"smooth"})}
